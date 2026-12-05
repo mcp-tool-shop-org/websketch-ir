@@ -258,12 +258,12 @@
       },
       {
         "commits": 6,
-        "lines": 902,
+        "lines": 951,
         "path": "atlas/statistics.json"
       },
       {
         "commits": 6,
-        "lines": 3369,
+        "lines": 3373,
         "path": "atlas/structure.json"
       },
       {
@@ -292,13 +292,13 @@
         "path": "logo.png"
       },
       {
-        "commits": 8,
-        "lines": 5749,
+        "commits": 10,
+        "lines": 6801,
         "path": "package-lock.json"
       },
       {
-        "commits": 6,
-        "lines": 100,
+        "commits": 7,
+        "lines": 111,
         "path": "package.json"
       },
       {
@@ -307,8 +307,8 @@
         "path": "site/astro.config.mjs"
       },
       {
-        "commits": 6,
-        "lines": 23384,
+        "commits": 7,
+        "lines": 25577,
         "path": "site/package-lock.json"
       },
       {
@@ -632,9 +632,17 @@
     "level": "low",
     "reason": "fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions"
   },
-  "generatedAt": "2026-11-12T00:54:00.282Z",
+  "generatedAt": "2026-12-05T18:24:26.129Z",
   "generatedFrom": {
-    "commit": "1837fdd7e0251431790a5925910cab1df5aece9c"
+    "commit": "dd8cb99bcd93e4fdf7206122a2a9c0c81690c9d6"
+  },
+  "packageImports": {
+    "filesWithLeftOutImports": 0,
+    "importSitesNotPackageNames": 0,
+    "importSitesPackageInternal": 0,
+    "importSitesResolvedInRepository": 0,
+    "namesLeftOut": {},
+    "namesLeftOutOmitted": 0
   },
   "pairs": [
     {
@@ -690,16 +698,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "both",
-    "headDate": "2026-11-11T17:51:02-05:00",
+    "headDate": "2026-12-01T06:35:59-05:00",
     "inScopeFiles": 102,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 20,
+    "qualifyingCommits": 22,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-05-15T22:51:02.000Z",
+    "since": "2026-06-04T11:35:59.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

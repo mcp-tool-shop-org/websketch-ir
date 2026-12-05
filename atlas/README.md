@@ -1,14 +1,14 @@
 # websketch-ir: how it works
 
-Mapped at 2026-11-12 from commit 1837fdd by Atlas 1.26.0.
+Mapped at 2026-12-05 from commit dd8cb99 by Atlas 1.28.0.
 
 ## What this is
 
 6 parts, mostly TypeScript (46 files), CSS (2), JavaScript (2) and Astro (1). Work enters through 4 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People import @mcptoolshop/websketch-ir.
 
-## What changed since 2026-11-11 (deda83e)
+## What changed since 2026-11-12 (1837fdd)
 
-Nothing structural changed since 2026-11-11; 2 files changed content.
+Nothing structural changed since 2026-11-12; 3 files changed content.
 
 ## What comes in
 
