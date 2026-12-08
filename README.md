@@ -14,6 +14,7 @@
   <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/TypeScript-5.3-blue.svg" alt="TypeScript"></a>
   <a href="https://mcp-tool-shop-org.github.io/websketch-ir/"><img src="https://img.shields.io/badge/Landing_Page-live-blue" alt="Landing Page"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/mcp-tool-shop-org/websketch-ir"><img src="https://api.scorecard.dev/projects/github.com/mcp-tool-shop-org/websketch-ir/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://www.bestpractices.dev/projects/17734"><img src="https://www.bestpractices.dev/projects/17734/badge" alt="OpenSSF Best Practices"></a>
 </p>
 
 ---
