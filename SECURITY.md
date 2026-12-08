@@ -4,12 +4,15 @@
 
 | Version | Supported |
 |---------|-----------|
-| 2.0.x   | Yes       |
-| 1.0.x   | No        |
+| 2.x     | Yes       |
+| 1.x     | No        |
 
 ## Reporting a Vulnerability
 
-Email: **64996768+mcp-tool-shop@users.noreply.github.com**
+Please report security vulnerabilities privately — **do not open a public GitHub issue**.
+
+- **GitHub Private Vulnerability Reporting (preferred):** [Submit a private security advisory](https://github.com/mcp-tool-shop-org/websketch-ir/security/advisories/new)
+- **Email:** **64996768+mcp-tool-shop@users.noreply.github.com**
 
 Include:
 - Description of the vulnerability
