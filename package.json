@@ -38,6 +38,7 @@
     "lint": "eslint . --max-warnings 9",
     "test": "node --experimental-vm-modules node_modules/vitest/vitest.mjs",
     "test:run": "node --experimental-vm-modules node_modules/vitest/vitest.mjs run",
+    "test:fuzz": "node --experimental-vm-modules node_modules/vitest/vitest.mjs run tests/fuzz.property.test.ts",
     "test:coverage": "node --experimental-vm-modules node_modules/vitest/vitest.mjs run --coverage",
     "coverage": "node --experimental-vm-modules node_modules/vitest/vitest.mjs run --coverage",
     "bench": "node --experimental-vm-modules node_modules/vitest/vitest.mjs bench",
@@ -73,6 +74,7 @@
     "@typescript-eslint/parser": "^8.56.1",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9.39.3",
+    "fast-check": "^4.11.0",
     "rimraf": "^6.1.4",
     "typescript": "^5.3.3",
     "typescript-eslint": "^8.56.1",
@@ -86,8 +88,9 @@
     "registry": "https://registry.npmjs.org"
   },
   "overrides": {
+    "minimatch": "^11.0.10",
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.8"
+      "minimatch": "^11.0.10"
     }
   }
 }

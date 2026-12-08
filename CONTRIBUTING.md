@@ -26,6 +26,9 @@ npm test
 # Run tests once
 npm run test:run
 
+# Run deterministic property-based fuzz tests
+npm run test:fuzz
+
 # Run with coverage
 npm run coverage
 ```

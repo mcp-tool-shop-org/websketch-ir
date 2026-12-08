@@ -1,8 +1,27 @@
-name: Release
-
+# Release — publish @mcptoolshop/websketch-ir to npm via OIDC Trusted Publishing
+# and stage a DRAFT GitHub Immutable-Release-safe GitHub Release with packed
+# tarball + Sigstore SLSA build provenance bundle.
+#
 # npm Trusted Publishing for @mcptoolshop/websketch-ir is bound to THIS
 # workflow filename (release.yml) via OIDC. Do NOT rename this file or the
 # trusted-publisher binding breaks. No NPM_TOKEN is used — publishing is OIDC.
+#
+# Immutable-release flow (org-wide Immutable Releases = All repositories):
+#   1. Tag push `vX.Y.Z` (or manual `workflow_dispatch`) triggers this job.
+#   2. Strict typecheck, lint, build, full test + fuzz suite, audit, and pack
+#      dry-run execute BEFORE any publish.
+#   3. Publish @mcptoolshop/websketch-ir via npm OIDC Trusted Publishing (no
+#      long-lived NPM_TOKEN; Node 26.14.0 bundles npm >= 11.5 natively).
+#   4. Pack the release tarball into dist-tarballs/*.tgz, generate SLSA
+#      provenance via actions/attest-build-provenance, stage
+#      websketch-ir-X.Y.Z.sigstore.json, extract [X.Y.Z] from CHANGELOG.md, and
+#      atomically create a DRAFT GitHub Release with all assets attached
+#      (`gh release create --draft`). Never uploads assets to an already-
+#      published release.
+#   5. Maintainer reviews the npm package + draft assets and seals the
+#      immutable release with `gh release edit vX.Y.Z --draft=false`.
+
+name: Release
 
 on:
   push:
@@ -11,79 +30,176 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag to (re)release, e.g. v2.2.0'
+        description: 'Existing tag to release, e.g. v2.3.1 (must already be pushed)'
         required: true
+        type: string
+
+permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
-
-permissions:
-  contents: write   # create the GitHub Release
-  id-token: write   # OIDC trusted publishing to npm (provenance)
 
 jobs:
   release:
+    name: Publish to npm + Draft GitHub Release
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write      # create draft GitHub Release with tarball + Sigstore bundle
+      id-token: write      # OIDC: npm trusted publishing + Sigstore provenance
+      attestations: write  # GitHub SLSA attest-build-provenance on packed tarball
+
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ inputs.tag || github.ref }}
 
+      # Node 26.14.0 bundles npm >= 11.5 natively for OIDC Trusted Publishing,
+      # eliminating any unpinned runtime npm install. Disable package manager
+      # cache so a poisoned cache cannot touch the OIDC publish job.
       - name: Setup Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 22
-          registry-url: https://registry.npmjs.org
+          node-version: "26.14.0"
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
 
-      - name: Install npm >= 11.5.1 (required for OIDC trusted publishing)
+      - name: Strip _authToken from npmrc so OIDC can exchange
         run: |
-          # Node 22 ships npm 10.9, which signs provenance but cannot negotiate
-          # the OIDC auth path (publish PUT returns a misleading 404). Install a
-          # newer npm into a sandbox prefix and shadow it on PATH — an in-place
-          # `npm i -g npm@latest` races the bundled arborist and breaks.
-          npm install --prefix "$HOME/.npm-cli-sandbox" npm@latest >/dev/null 2>&1
-          echo "$HOME/.npm-cli-sandbox/node_modules/.bin" >> "$GITHUB_PATH"
+          unset NODE_AUTH_TOKEN
+          for rc in "${NPM_CONFIG_USERCONFIG:-}" "$HOME/.npmrc" .npmrc; do
+            if [ -n "$rc" ] && [ -f "$rc" ]; then
+              sed -i '/_authToken/d' "$rc"
+            fi
+          done
 
-      - name: Show npm version
-        run: npm --version
+      - name: Verify bundled npm supports OIDC trusted publishing (>= 11.5.0)
+        run: |
+          NPM_VER="$(npm --version)"
+          echo "Bundled npm version: ${NPM_VER}"
+          node -e '
+            const ver = process.argv[1];
+            const [maj, min] = ver.split(".").map((n) => Number.parseInt(n, 10));
+            if (!Number.isFinite(maj) || !Number.isFinite(min) || maj < 11 || (maj === 11 && min < 5)) {
+              console.error(`::error::npm >= 11.5.0 is required for OIDC trusted publishing, got ${ver}`);
+              process.exit(1);
+            }
+          ' "${NPM_VER}"
 
       - name: Resolve release tag
         id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          TAG="${INPUT_TAG:-$REF_NAME}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
       - name: Verify tag matches package.json version
+        env:
+          RESOLVED_TAG: ${{ steps.tag.outputs.tag }}
+          RESOLVED_VERSION: ${{ steps.tag.outputs.version }}
         run: |
           PKG_VERSION="$(node -p "require('./package.json').version")"
-          if [ "${{ steps.tag.outputs.version }}" != "$PKG_VERSION" ]; then
-            echo "::error::Tag ${{ steps.tag.outputs.tag }} does not match package.json version $PKG_VERSION"
+          TAG_VERSION="${RESOLVED_VERSION}"
+          echo "Tag: ${RESOLVED_TAG} -> ${TAG_VERSION} | Package: ${PKG_VERSION}"
+          if [ "${RESOLVED_TAG}" = "${TAG_VERSION}" ]; then
+            echo "::error::Release tag '${RESOLVED_TAG}' must start with 'v' (expected v${PKG_VERSION})"
             exit 1
           fi
-          echo "Tag ${{ steps.tag.outputs.tag }} matches package.json version $PKG_VERSION"
+          if [ "${PKG_VERSION}" != "${TAG_VERSION}" ]; then
+            echo "::error::Tag ${TAG_VERSION} does not match package.json version ${PKG_VERSION}"
+            exit 1
+          fi
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build
-        run: npm run build
+      - name: Dependency audit
+        run: npm audit --audit-level=moderate
 
-      - name: Test
-        run: npm run test:run
+      - name: Validate (clean + typecheck + lint + build + test + fuzz)
+        run: npm run validate
 
-      - name: Publish to npm (OIDC trusted publishing + provenance)
-        run: npm publish --provenance --access public
+      - name: npm pack dry-run (verify shape)
+        run: npm pack --dry-run
 
-      - name: Create GitHub Release
+      - name: Publish to npm with provenance (OIDC trusted publisher)
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PKG_VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          TAG="${{ steps.tag.outputs.tag }}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists — skipping."
+          if npm view "@mcptoolshop/websketch-ir@${PKG_VERSION}" version >/dev/null 2>&1; then
+            echo "::notice::@mcptoolshop/websketch-ir@${PKG_VERSION} is already published on npm; skipping publish."
           else
-            gh release create "$TAG" --title "$TAG" --generate-notes
+            npm publish --provenance --access public
           fi
+
+      - name: Pack release tarball
+        run: |
+          mkdir -p dist-tarballs
+          npm pack --pack-destination "$GITHUB_WORKSPACE/dist-tarballs"
+          ls -la dist-tarballs
+
+      - name: Attest packed tarball
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist-tarballs/*.tgz
+
+      - name: Stage Sigstore bundle and create draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.tag.outputs.tag }}
+          PKG_VERSION: ${{ steps.tag.outputs.version }}
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BUNDLE_PATH}" ] || [ ! -f "${BUNDLE_PATH}" ]; then
+            echo "::error::actions/attest-build-provenance did not emit bundle-path ('${BUNDLE_PATH}')"
+            exit 1
+          fi
+          cp "${BUNDLE_PATH}" "dist-tarballs/websketch-ir-${PKG_VERSION}.sigstore.json"
+          ls -la dist-tarballs
+
+          NOTES_FILE="$(mktemp)"
+          node -e '
+            const fs = require("node:fs");
+            const ver = process.argv[1];
+            const out = process.argv[2];
+            const lines = fs.readFileSync("CHANGELOG.md", "utf8").split(/\r?\n/);
+            const headerPrefix = `## [${ver}]`;
+            const start = lines.findIndex((l) => l.startsWith(headerPrefix));
+            let body = "";
+            if (start !== -1) {
+              let end = lines.length;
+              for (let i = start + 1; i < lines.length; i += 1) {
+                if (lines[i].startsWith("## [")) {
+                  end = i;
+                  break;
+                }
+              }
+              body = lines.slice(start + 1, end).join("\n").trim();
+            }
+            const finalNotes = body || `Release ${ver}`;
+            fs.writeFileSync(out, finalNotes + "\n", "utf8");
+          ' "${PKG_VERSION}" "${NOTES_FILE}"
+
+          if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "::error::A GitHub Release for ${RELEASE_TAG} already exists; refusing to mutate an existing or immutable release."
+            rm -f "${NOTES_FILE}"
+            exit 1
+          fi
+
+          gh release create "${RELEASE_TAG}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --draft \
+            --verify-tag \
+            --title "${RELEASE_TAG}" \
+            --notes-file "${NOTES_FILE}" \
+            dist-tarballs/*
+          rm -f "${NOTES_FILE}"
