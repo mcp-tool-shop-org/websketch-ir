@@ -1,18 +1,14 @@
 # websketch-ir: how it works
 
-Mapped at 2026-12-08 from commit e27c103 by Atlas 1.28.0.
+Mapped at 2026-12-09 from commit a94c868 by Atlas 1.28.0.
 
 ## What this is
 
 6 parts, mostly TypeScript (47 files), CSS (2), JavaScript (2) and Astro (1). Work enters through 5 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People import @mcptoolshop/websketch-ir.
 
-## What changed since 2026-12-05 (dd8cb99)
+## What changed since 2026-12-08 (e27c103)
 
-- CI now also runs tests/fuzz.property.test.ts.
-- Release now also runs tests/fuzz.property.test.ts.
-- OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`37 2 * * 6`), Saturday at 02:37 UTC; or by hand. It runs no file this map can see.
-- CHANGELOG.md is now also read by .github/workflows/release.yml.
-- 3 files added, 1 removed and 8 changed content, across 3 parts.
+Nothing structural changed since 2026-12-08; 6 files changed content.
 
 ## What comes in
 

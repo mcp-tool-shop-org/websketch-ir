@@ -97,7 +97,7 @@
           "path": ".gitignore"
         },
         {
-          "hash": "f4684b537315331c738d8c98359faefd73ea74d0fb2d17d7e76272043c6384d2",
+          "hash": "1a668efec5a74ab43cfe260e141c95466ac6aae0eec717aeb25e16b187b3b322",
           "path": "CHANGELOG.md"
         },
         {
@@ -137,7 +137,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "03578924abb52693f55246dcc26a41ece234419e3ac4941cad88e5408f93c4ce",
+          "hash": "c5f3130a574059d84affc321e3f9ef539660fd0834e500132338f0f417e32d4a",
           "path": "README.md"
         },
         {
@@ -209,11 +209,11 @@
           "path": "logo.png"
         },
         {
-          "hash": "040e780cca1be200b943c9847e8aa6d32dddab664037bd955ef4bf1282b0847a",
+          "hash": "e288200c52f8dfbdfc66fbe4aed090823e693c7c2ba6269fd26b831387440572",
           "path": "package-lock.json"
         },
         {
-          "hash": "754eb8a57dc51122c7922bf8c405ff300c2afae0c62706ae4883020a46c9a362",
+          "hash": "01fc8dff56546b3f3156a07fa7114b71f337a648e2ca235efadab67b436a2c5e",
           "path": "package.json"
         },
         {
@@ -486,7 +486,7 @@
         },
         {
           "constantOnly": true,
-          "hash": "0bed25b1ac50015533e6dd582ef15ca82cd66fc9608b7bdf0373d02295f409ed",
+          "hash": "66207d8eb9349134585b3c2ef167d6b3e67f37bb426350f7952171c79cdd4bcd",
           "importNames": [
             {
               "form": "import",
@@ -818,7 +818,7 @@
             "queryWithin",
             "walkNodes"
           ],
-          "hash": "e66bb145d976dc429b86cf84214e2bcc0f47350b00ae7d8a7ae1559e7cd54019",
+          "hash": "16932733121853a951158bf448eb68678248a3ecf8f158dc60f03b699f6ea13d",
           "path": "src/grammar.ts"
         },
         {
@@ -3484,7 +3484,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "e27c103963c18ffd29f51059225af0a7e91730ed",
+    "commit": "a94c868efa837a8cb32f8e0478a4952628f7879e",
     "tracked": 99
   },
   "landings": [
@@ -3577,7 +3577,7 @@
       "path": "package.json",
       "role": "root",
       "roleFrom": "the root manifest",
-      "version": "2.3.1"
+      "version": "2.3.2"
     },
     {
       "name": "site",
@@ -3762,7 +3762,7 @@
       "name": "@mcptoolshop/websketch-ir",
       "purl": "pkg:npm/%40mcptoolshop/websketch-ir",
       "repository": "https://github.com/mcp-tool-shop-org/websketch-ir",
-      "version": "2.3.1"
+      "version": "2.3.2"
     }
   ],
   "submodules": [],

@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.3.2] - 2026-12-08
+
+### Security
+
+- **OpenSSF Scorecard & Best Practices hardening:** Added weekly/dispatch `scorecard.yml` workflow, OpenSSF Best Practices badge (`#17734`), GitHub Private Vulnerability Reporting guidance in `SECURITY.md`, and `dependabot.yml` automation.
+- **Supply-chain & immutable release hardening:** SHA-pinned all GitHub Actions across `ci.yml`, `pages.yml`, `release.yml`, and `scorecard.yml` with `persist-credentials: false` and explicit minimal job permissions; upgraded `release.yml` to Node 26.14.0 OIDC Trusted Publishing with `actions/attest-build-provenance` SLSA attestation and immutable-release-safe draft staging; cleared root and `site/` audit advisories (`cross-spawn`, `glob`, `minimatch` override, and `site/package-lock.json` updates).
+
+### Testing & CI
+
+- **Property-based fuzzing:** Added deterministic `fast-check` fuzzing suite (`tests/fuzz.property.test.ts` and `npm run test:fuzz`) integrated into `npm run validate`.
+- **CI fixes:** Pinned `@dogfood-lab/atlas@1.28.0` check in `ci.yml` and regenerated repository `atlas/` map.
+
 ## 2.3.1 — 2026-10-14
 
 ### Security
