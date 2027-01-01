@@ -8,16 +8,9 @@
 #
 # Immutable-release flow (org-wide Immutable Releases = All repositories):
 #   1. Tag push `vX.Y.Z` (or manual `workflow_dispatch`) triggers this job.
-#   2. Strict typecheck, lint, build, full test + fuzz suite, audit, and pack
-#      dry-run execute BEFORE any publish.
-#   3. Publish @mcptoolshop/websketch-ir via npm OIDC Trusted Publishing (no
-#      long-lived NPM_TOKEN; Node 26.14.0 bundles npm >= 11.5 natively).
-#   4. Pack the release tarball into dist-tarballs/*.tgz, generate SLSA
-#      provenance via actions/attest-build-provenance, stage
-#      websketch-ir-X.Y.Z.sigstore.json, extract [X.Y.Z] from CHANGELOG.md, and
-#      atomically create a DRAFT GitHub Release with all assets attached
-#      (`gh release create --draft`). Never uploads assets to an already-
-#      published release.
+#   2. Validate, pack once, and verify the registry state.
+#   3. Attest, checksum and stage the same archive in a draft release.
+#   4. Publish the archive via OIDC and confirm npm integrity.
 #   5. Maintainer reviews the npm package + draft assets and seals the
 #      immutable release with `gh release edit vX.Y.Z --draft=false`.
 
@@ -126,30 +119,42 @@ jobs:
       - name: Validate (clean + typecheck + lint + build + test + fuzz)
         run: npm run validate
 
-      - name: npm pack dry-run (verify shape)
-        run: npm pack --dry-run
-
-      - name: Publish to npm with provenance (OIDC trusted publisher)
+      - name: Pack once and record the release checksum
         env:
           PKG_VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          if npm view "@mcptoolshop/websketch-ir@${PKG_VERSION}" version >/dev/null 2>&1; then
-            echo "::notice::@mcptoolshop/websketch-ir@${PKG_VERSION} is already published on npm; skipping publish."
-          else
-            npm publish --provenance --access public
-          fi
-
-      - name: Pack release tarball
-        run: |
-          mkdir -p dist-tarballs
+          mkdir dist-tarballs
           npm pack --pack-destination "$GITHUB_WORKSPACE/dist-tarballs"
-          ls -la dist-tarballs
+          set -euo pipefail
+          shopt -s nullglob
+          files=(./dist-tarballs/*.tgz)
+          if (( ${#files[@]} != 1 )); then
+            echo "::error::Expected exactly one packed release archive"
+            exit 1
+          fi
+          tarball="${files[0]}"
+          integrity="sha512-$(openssl dgst -sha512 -binary "$tarball" | openssl base64 -A)"
+          package="@mcptoolshop/websketch-ir@${PKG_VERSION}"
+          if metadata=$(npm view "$package" dist.integrity --json --prefer-online); then
+            published=$(jq -er 'select(type == "string")' <<< "$metadata")
+            if [[ "$published" != "$integrity" ]]; then
+              echo "::error::The existing npm version has different archive bytes"
+              exit 1
+            fi
+          else
+            jq -e '.error.code == "E404"' <<< "$metadata" >/dev/null || {
+              echo "::error::Could not determine npm package state"
+              exit 1
+            }
+            published=''
+          fi
+          (cd dist-tarballs && sha256sum *.tgz > "checksums-$PKG_VERSION.txt")
 
       - name: Attest packed tarball
         id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist-tarballs/*.tgz
+          subject-path: dist-tarballs/*
 
       - name: Stage Sigstore bundle and create draft GitHub Release
         env:
@@ -203,3 +208,45 @@ jobs:
             --notes-file "${NOTES_FILE}" \
             dist-tarballs/*
           rm -f "${NOTES_FILE}"
+
+      - name: Publish the staged archive with provenance and verify npm integrity
+        env:
+          PKG_VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(./dist-tarballs/*.tgz)
+          if (( ${#files[@]} != 1 )); then
+            echo "::error::Expected exactly one packed release archive"
+            exit 1
+          fi
+          tarball="${files[0]}"
+          integrity="sha512-$(openssl dgst -sha512 -binary "$tarball" | openssl base64 -A)"
+          (cd dist-tarballs && sha256sum -c "checksums-$PKG_VERSION.txt")
+          package="@mcptoolshop/websketch-ir@${PKG_VERSION}"
+          if metadata=$(npm view "$package" dist.integrity --json --prefer-online); then
+            published=$(jq -er 'select(type == "string")' <<< "$metadata")
+            if [[ "$published" != "$integrity" ]]; then
+              echo "::error::The existing npm version has different archive bytes"
+              exit 1
+            fi
+          else
+            jq -e '.error.code == "E404"' <<< "$metadata" >/dev/null || {
+              echo "::error::Could not determine npm package state"
+              exit 1
+            }
+            published=''
+          fi
+          if [[ -n "$published" ]]; then
+            echo "Registry already has the identical archive."
+          else
+            npm publish "$tarball" --provenance --access public
+          fi
+          for wait in 1 2 4 8 16; do
+            if [[ "$(npm view "$package" dist.integrity --prefer-online)" == "$integrity" ]]; then
+              exit 0
+            fi
+            sleep "$wait"
+          done
+          echo "::error::Registry archive integrity could not be confirmed"
+          exit 1
