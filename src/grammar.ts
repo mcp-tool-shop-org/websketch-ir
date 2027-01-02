@@ -50,6 +50,11 @@ export interface ViewportMeta {
  */
 export type TextKind = "none" | "short" | "sentence" | "paragraph" | "mixed";
 
+/** All valid TextKind values. */
+export const VALID_TEXT_KINDS: ReadonlySet<string> = new Set<TextKind>([
+  "none", "short", "sentence", "paragraph", "mixed",
+]);
+
 /**
  * Text signal for a node.
  * Hash + shape, not content (for invariance + privacy).
