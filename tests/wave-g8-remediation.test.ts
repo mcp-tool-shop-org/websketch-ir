@@ -13,11 +13,15 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  assignNodeIds,
+  createCapture,
+  createNode,
   diff,
   emitHTML,
   emitNodeHTML,
   nodeSimilarity,
   renderJSONFlat,
+  validateCapture,
 } from "../src/index.js";
 import type { UINode } from "../src/index.js";
 import { makeCapture, makeNode } from "./fixtures/index.js";
@@ -173,6 +177,65 @@ describe("Wave G8 remediation — websketch-ir", () => {
       );
       expect(siteCfg).toContain("DefaultSiteConfig");
       expect(siteCfg).toContain("renderAscii(capture, options?): string");
+      expect(siteCfg).toContain("renderForLLM(capture, options?): string");
+
+      const beginners = fs.readFileSync(
+        path.join(ROOT, "site", "src", "content", "docs", "handbook", "beginners.md"),
+        "utf8",
+      );
+      expect(beginners).toContain("Node.js 20");
+      expect(beginners).not.toContain("Node.js 18");
+
+      const apiRef = fs.readFileSync(
+        path.join(ROOT, "site", "src", "content", "docs", "handbook", "api-reference.md"),
+        "utf8",
+      );
+      expect(apiRef).toContain("(capture: WebSketchCapture, options?: RenderForLLMOptions) => string");
+
+      const recipes = fs.readFileSync(
+        path.join(ROOT, "site", "src", "content", "docs", "handbook", "recipes.md"),
+        "utf8",
+      );
+      expect(recipes).not.toContain("similarityThreshold");
+      expect(recipes).toContain("matchThreshold: 0.6");
+      expect(recipes).not.toContain('createNode("REGION"');
+      expect(recipes).toContain('createNode("SECTION"');
+      expect(recipes).toContain("assignNodeIds(page)");
+      expect(recipes).toContain("/websketch-ir/handbook/grammar/");
+      expect(recipes).toContain("let lastCapture: WebSketchCapture | undefined;");
+
+      // Execute the programmatic capture recipe and confirm validateCapture returns 0 issues
+      const nav = createNode("NAV", [0, 0, 1, 0.06], {
+        semantic: "main-nav",
+        interactive: false,
+        children: [
+          createNode("LINK", [0.02, 0.01, 0.08, 0.04], { semantic: "home", interactive: true }),
+          createNode("LINK", [0.12, 0.01, 0.1, 0.04], { semantic: "products", interactive: true }),
+        ],
+      });
+      const hero = createNode("SECTION", [0, 0.06, 1, 0.4], {
+        semantic: "hero",
+        children: [
+          createNode("TEXT", [0.1, 0.12, 0.8, 0.08], {
+            semantic: "headline",
+            text: { kind: "sentence", len: 42 },
+          }),
+          createNode("BUTTON", [0.35, 0.3, 0.3, 0.06], { semantic: "cta", interactive: true }),
+        ],
+      });
+      const page = createNode("PAGE", [0, 0, 1, 1], { children: [nav, hero] });
+      assignNodeIds(page);
+      const capture = createCapture(page, {
+        url: "https://example.com",
+        viewport: { w_px: 1280, h_px: 800 },
+      });
+      expect(validateCapture(capture)).toEqual([]);
+
+      // All READMEs guard findById() before passing node to getParent/findAncestor
+      for (const name of fs.readdirSync(ROOT).filter((f) => /^README(\.[a-zA-Z-]+)?\.md$/.test(f))) {
+        const text = fs.readFileSync(path.join(ROOT, name), "utf8");
+        expect(text, `${name} must guard findById() result`).toContain("if (node) {");
+      }
     });
   });
 });

@@ -19,7 +19,7 @@ sidebar:
 |----------|-----------|-------------|
 | `renderAscii` | `(capture: WebSketchCapture, options?: AsciiRenderOptions) => string` | Render a capture as an ASCII wireframe (default 80x24 grid with box-drawing borders). |
 | `renderNodeAscii` | `(node: UINode, options?: AsciiRenderOptions) => string` | Render a single node subtree to ASCII without capture metadata. |
-| `renderForLLM` | `(capture: WebSketchCapture) => string` | LLM-optimized view with URL, viewport header, ASCII body, and legend footer. |
+| `renderForLLM` | `(capture: WebSketchCapture, options?: RenderForLLMOptions) => string` | LLM-optimized view with URL, viewport header, ASCII body, and legend footer. |
 | `renderStructure` | `(capture: WebSketchCapture, width?: number, height?: number) => string` | Compact structure-only view (no text, no semantics, ASCII-style borders). |
 | `generateLegend` | `() => string` | Generate a compact legend mapping role abbreviations to full names. |
 | `renderJSON` | `(capture: WebSketchCapture, options?: RenderJSONOptions) => string` | Minimal JSON tree for LLM tool-calling. Supports `includePath`, `includeId`, `maxDepth`, and signal flags. Available from main entry and `/codegen`. |

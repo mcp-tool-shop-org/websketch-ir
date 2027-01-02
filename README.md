@@ -214,8 +214,10 @@ import { findById, getParent, findAncestor, queryWithin } from '@mcptoolshop/web
 const node   = findById(capture.root, '/a1b2c3d4e5f6_42_80');
 
 // Walk relationships (computed from root — no parent pointers stored)
-const parent = getParent(capture.root, node);
-const form   = findAncestor(capture.root, node, (n) => n.role === 'FORM');
+if (node) {
+  const parent = getParent(capture.root, node);
+  const form   = findAncestor(capture.root, node, (n) => n.role === 'FORM');
+}
 
 // "the INPUTs inside this FORM" in one line
 const fields = queryWithin(capture.root, (n) => n.role === 'FORM', 'INPUT');

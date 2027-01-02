@@ -24,7 +24,7 @@ const before = parseCapture(readFileSync("before.json", "utf-8"));
 const after = parseCapture(readFileSync("after.json", "utf-8"));
 
 const result = diff(before, after, {
-  similarityThreshold: 0.6, // tune matching strictness (0-1)
+  matchThreshold: 0.6, // tune matching strictness (0-1)
 });
 
 // Human-readable summary
@@ -73,7 +73,7 @@ const interactive = queryByPredicate(
 console.log(`Total interactive elements: ${interactive.length}`);
 ```
 
-Available roles to query include `BUTTON`, `INPUT`, `LINK`, `NAV`, `HEADER`, `FOOTER`, `FORM`, `MODAL`, `CARD`, `LIST`, `TABLE`, and more — see the full `UIRole` union in the [Grammar reference](/handbook/grammar/).
+Available roles to query include `BUTTON`, `INPUT`, `LINK`, `NAV`, `HEADER`, `FOOTER`, `FORM`, `MODAL`, `CARD`, `LIST`, `TABLE`, and more — see the full `UIRole` union in the [Grammar reference](/websketch-ir/handbook/grammar/).
 
 ## Render for an LLM prompt
 
@@ -125,6 +125,7 @@ Use `createNode` and `createCapture` to construct a capture from scratch. This i
 import {
   createNode,
   createCapture,
+  assignNodeIds,
   validateCapture,
 } from "@mcptoolshop/websketch-ir";
 
@@ -146,7 +147,7 @@ const nav = createNode("NAV", [0, 0, 1, 0.06], {
   ],
 });
 
-const hero = createNode("REGION", [0, 0.06, 1, 0.4], {
+const hero = createNode("SECTION", [0, 0.06, 1, 0.4], {
   semantic: "hero",
   children: [
     createNode("TEXT", [0.1, 0.12, 0.8, 0.08], {
@@ -163,6 +164,7 @@ const hero = createNode("REGION", [0, 0.06, 1, 0.4], {
 const page = createNode("PAGE", [0, 0, 1, 1], {
   children: [nav, hero],
 });
+assignNodeIds(page);
 
 // createCapture(root, metadata?)
 const capture = createCapture(page, {
@@ -216,12 +218,18 @@ if (fpCurrent === fpPrevious) {
 This is especially useful in monitoring pipelines: fingerprint every capture and only run the expensive `diff()` when the fingerprint changes.
 
 ```typescript
-import { fingerprintCapture, diff, formatDiff } from "@mcptoolshop/websketch-ir";
+import {
+  fingerprintCapture,
+  diff,
+  formatDiff,
+  type WebSketchCapture,
+} from "@mcptoolshop/websketch-ir";
 
 // Simple change-detection loop
 let lastFingerprint = "";
+let lastCapture: WebSketchCapture | undefined;
 
-function checkForChanges(capture) {
+function checkForChanges(capture: WebSketchCapture) {
   const fp = fingerprintCapture(capture);
 
   if (fp === lastFingerprint) return; // no change
