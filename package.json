@@ -34,8 +34,8 @@
   "scripts": {
     "build": "tsc",
     "clean": "rimraf dist",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint . --max-warnings 9",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint . --max-warnings 0",
     "test": "node --experimental-vm-modules node_modules/vitest/vitest.mjs",
     "test:run": "node --experimental-vm-modules node_modules/vitest/vitest.mjs run",
     "test:fuzz": "node --experimental-vm-modules node_modules/vitest/vitest.mjs run tests/fuzz.property.test.ts",

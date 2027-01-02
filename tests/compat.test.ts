@@ -3,7 +3,7 @@ import {
   CURRENT_SCHEMA_VERSION,
   SUPPORTED_SCHEMA_VERSIONS,
   isSupportedSchemaVersion,
-} from "../src/compat";
+} from "../src/compat.js";
 
 describe("CURRENT_SCHEMA_VERSION", () => {
   it("is a non-empty string", () => {

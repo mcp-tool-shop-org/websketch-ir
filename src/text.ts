@@ -51,8 +51,10 @@ export function normalizeText(text: string): string {
 
   // Evict oldest entry when at capacity
   if (NORMALIZE_CACHE.size >= NORMALIZE_CACHE_MAX) {
-    const oldest = NORMALIZE_CACHE.keys().next().value!;
-    NORMALIZE_CACHE.delete(oldest);
+    for (const oldest of NORMALIZE_CACHE.keys()) {
+      NORMALIZE_CACHE.delete(oldest);
+      break;
+    }
   }
   NORMALIZE_CACHE.set(text, result);
 

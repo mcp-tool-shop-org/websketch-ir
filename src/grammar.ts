@@ -492,8 +492,7 @@ export const COLLAPSE_TOLERANCE = 0.002; // ~2px at 1000px viewport
 export function flattenNodes(root: UINode): UINode[] {
   const result: UINode[] = [];
   const stack: UINode[] = [root];
-  while (stack.length > 0) {
-    const node = stack.pop()!;
+  for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
     result.push(node);
     // Push children in reverse so leftmost child is processed first
     if (node.children) {
@@ -517,8 +516,8 @@ export function walkNodes(
   visitor: (node: UINode, depth: number) => void,
 ): void {
   const stack: Array<{ node: UINode; depth: number }> = [{ node: root, depth: 0 }];
-  while (stack.length > 0) {
-    const { node, depth } = stack.pop()!;
+  for (let entry = stack.pop(); entry !== undefined; entry = stack.pop()) {
+    const { node, depth } = entry;
     visitor(node, depth);
     if (node.children) {
       for (let i = node.children.length - 1; i >= 0; i--) {
@@ -542,8 +541,7 @@ export function filterNodes(
 ): UINode[] {
   const result: UINode[] = [];
   const stack: UINode[] = [root];
-  while (stack.length > 0) {
-    const node = stack.pop()!;
+  for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
     if (predicate(node)) {
       result.push(node);
     }
@@ -600,8 +598,7 @@ export function findFirst(
   predicate: (node: UINode) => boolean,
 ): UINode | undefined {
   const stack: UINode[] = [root];
-  while (stack.length > 0) {
-    const node = stack.pop()!;
+  for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
     if (predicate(node)) {
       return node;
     }

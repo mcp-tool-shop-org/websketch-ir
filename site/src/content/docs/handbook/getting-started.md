@@ -13,7 +13,7 @@ WebSketch IR compiles the noisy, deeply-nested HTML of any web page down to a sm
 npm install @mcptoolshop/websketch-ir
 ```
 
-Zero runtime dependencies. Pure TypeScript. ~43 KB on npm. Runs anywhere Node 18+ runs.
+Zero runtime dependencies. Pure TypeScript. ~43 KB on npm. Runs anywhere Node 20+ runs.
 
 ## Parse and explore a capture
 

@@ -29,11 +29,11 @@
           "path": ".github/websketch-logo.png"
         },
         {
-          "hash": "1633c7b59e93be667b892721f3ec930f91a52d6d08748de3c8b3aee79a8eb64f",
+          "hash": "fb5e3bd86f1505496d4b3be232a958f8e241e15c602c972eac5c6a8f697ab775",
           "path": ".github/workflows/ci.yml"
         },
         {
-          "hash": "1250a532c945316d4d4106e263296ba2a34ff4b26cab02cae2babd7dc8360703",
+          "hash": "3fc3003fe96609166e334cd087c09667d105559a115832f84c1866e860c56318",
           "path": ".github/workflows/pages.yml"
         },
         {
@@ -213,12 +213,16 @@
           "path": "package-lock.json"
         },
         {
-          "hash": "01fc8dff56546b3f3156a07fa7114b71f337a648e2ca235efadab67b436a2c5e",
+          "hash": "0f7d6ca119ef90167cfc6b4cb2a0272452de2beff12f1898b9cb5225a4a4ac33",
           "path": "package.json"
         },
         {
           "hash": "0854ff4215d847373fab3ac6d92e9cf13265b6d7e3fea329d6c830694bff7d2b",
           "path": "tsconfig.json"
+        },
+        {
+          "hash": "5a7b96b4c5dc5f41d68cabdc8bff49c47422065786a2c346478476e7bb6933a1",
+          "path": "tsconfig.test.json"
         }
       ],
       "globs": [
@@ -228,7 +232,7 @@
       "name": "root",
       "origin": "authored",
       "role": "config",
-      "testedBy": 0,
+      "testedBy": 1,
       "unresolvedSites": 0
     },
     {
@@ -320,11 +324,11 @@
           "path": "site/check-site.mjs"
         },
         {
-          "hash": "8311f1e059f890dcdea8699081c8df887fe5dfc09372ec5b427c75a189fb0393",
+          "hash": "8650bab4a88aba7290a5d53435addcda0dd571b0f16ce0c07b827e00e05bad85",
           "path": "site/package-lock.json"
         },
         {
-          "hash": "119eceb3c257618f0ec1ef1c7849e3cb957d9791190b034a92ce8d5e92dc2f9d",
+          "hash": "2087bead1f5265fcc585a9285758726ad84e204ba02ad2aff302d515ceffe2e4",
           "path": "site/package.json"
         },
         {
@@ -393,7 +397,7 @@
           "path": "site/src/content.config.ts"
         },
         {
-          "hash": "8922868a66d7bf82d30bfefc03104c57f2ccbf2b6db42788e61d7ab2b10025ef",
+          "hash": "b5c71bfd059262b01d789fb1550190d24d577e6fdbb5eabd688b696f2ee71a94",
           "path": "site/src/content/docs/handbook/api-reference.md"
         },
         {
@@ -409,7 +413,7 @@
           "path": "site/src/content/docs/handbook/diffing-and-fingerprinting.md"
         },
         {
-          "hash": "df9f2626f271bc0897b9ccc39e2800daf67fd62a48cc8ca1f4197c39ff44be2b",
+          "hash": "1a8a386b59576e79ac6a3f6be46955f3e21f6988a57cf3a948e55f8c1f495e46",
           "path": "site/src/content/docs/handbook/getting-started.md"
         },
         {
@@ -429,7 +433,7 @@
           "path": "site/src/content/docs/handbook/recipes.md"
         },
         {
-          "hash": "46b5f8cd283105ff53a0d0e76ba97613c827b9d4503cfa8d39252c84f4f23a90",
+          "hash": "c2f308c48821e74cd448ab4705be3fb3d5385f256085046b53aacfbd96ac12df",
           "importNames": [
             {
               "form": "import",
@@ -541,14 +545,14 @@
         },
         {
           "constantOnly": true,
-          "hash": "66207d8eb9349134585b3c2ef167d6b3e67f37bb426350f7952171c79cdd4bcd",
+          "hash": "361aba133d927b4a7cbcb5efcf41530f46b3099e4d8161f9f2ca4da1d16322eb",
           "importNames": [
             {
               "form": "import",
               "line": 1,
               "names": [
                 {
-                  "name": "SiteConfig",
+                  "name": "DefaultSiteConfig",
                   "type": true
                 }
               ],
@@ -604,7 +608,7 @@
             "emitNodeHTML",
             "roleToElement"
           ],
-          "hash": "7e55d4099a0b91d973f532bdbfb3b8edf5c4466c9e78b61bb4aaf3ba592ce4ee",
+          "hash": "fed8956835dfa158fbc74cab5eb0a9bc40ac7ae7675165adab51f26dcebf10fe",
           "importsFiles": [
             "src/grammar.ts"
           ],
@@ -645,7 +649,7 @@
             "formatDiffJson",
             "prepareDiff"
           ],
-          "hash": "34abd3013a88434a760cbebede77fa23909de31305e5fb59737cd2884c42e847",
+          "hash": "12eb0523418e548e6dbe2d84b97b4afbf4e5dd8fa3247a51df495d53dfd2c83e",
           "importsFiles": [
             "src/grammar.ts",
             "src/hash.ts"
@@ -878,7 +882,7 @@
             "queryWithin",
             "walkNodes"
           ],
-          "hash": "1b11735b53af8d7d7e59917cd4164dd73deea2c41426b8fb2cb23ff506caebf0",
+          "hash": "5e325fe828f79973a6c073d6b0fe623190e48ec2542657f5f9794f1937763c43",
           "path": "src/grammar.ts"
         },
         {
@@ -895,7 +899,7 @@
             "nodeSimilarity",
             "quantizeBbox"
           ],
-          "hash": "c57ce2b33291c49a53041ee42d757c1609f36c534e0af26e427c3660360b69da",
+          "hash": "6317dd6143695e325232a1c9fe986229c14e66032811d389794f2a6fa0c10621",
           "importsFiles": [
             "src/grammar.ts",
             "src/text.ts"
@@ -948,7 +952,7 @@
             "renderJSON",
             "renderJSONFlat"
           ],
-          "hash": "b4bda9f910d9503c0a4149aac61d99477c546076556cdc0d78a8128f0a12714b",
+          "hash": "370e2a81acadb5cc302ed1fc9ff122fb481fce7ee505cba39f601f7ed88191c0",
           "importsFiles": [
             "src/grammar.ts"
           ],
@@ -979,10 +983,10 @@
             {
               "in": "sha256",
               "kind": "throw",
-              "line": 86
+              "line": 88
             }
           ],
-          "hash": "7f0c18469bb847d775c63f5df7acaa7f252b4749708bf7649bfa58ac1debcd51",
+          "hash": "fe31740887ac5adee507e2403b82f44f83f336cd426417ebed1078c0be62980f",
           "importOrder": [
             "src/grammar.ts",
             "src/errors.ts"
@@ -1014,7 +1018,7 @@
       "testRunners": [
         "vitest"
       ],
-      "testedBy": 34,
+      "testedBy": 35,
       "unresolvedSites": 0
     },
     {
@@ -1103,7 +1107,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "ff62ff30fc2511406ff9cff92cd9d15a97a1ca31c01ad0642a83908e94b590e0",
+          "hash": "764d4bb83fb221c223742c6f728e6d312a91c31f21a5d2e0d2e641656123d438",
           "importNames": [
             {
               "form": "import",
@@ -1757,7 +1761,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "00cade60dda674eee6ad1b578bccd5eaaa38446e10380cd981f08cf2274aa04b",
+          "hash": "3ab50b0323fcb459aa4a3b9448fc13127e427523c0cf8c6d40a3d925f0c7259e",
           "importNames": [
             {
               "form": "import",
@@ -2240,6 +2244,44 @@
           "testFramework": "vitest"
         },
         {
+          "hash": "3b15c91c419714e9b4c5f5c5d9b72df5b9b8c110dcf1d270c0c341981ac6e53d",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 12,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            }
+          ],
+          "importsFiles": [
+            "src/index.ts",
+            "tests/fixtures/index.ts"
+          ],
+          "names": [
+            "site/src/site-config.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "tests/wave-g8-remediation.test.ts",
+          "testFramework": "vitest"
+        },
+        {
           "hash": "18e3b1bd1be1f90d43d67d2b1c57ff10a064abf0162be5136e39cfeb783ca9e5",
           "importNames": [
             {
@@ -2292,7 +2334,7 @@
   ],
   "doors": [
     {
-      "checksCount": 0,
+      "checksCount": 1,
       "commands": [
         {
           "dir": "site",
@@ -2510,12 +2552,12 @@
             {
               "ranges": [
                 {
-                  "from": "20",
-                  "range": ">=20.0.0 <21.0.0-0"
-                },
-                {
                   "from": "22",
                   "range": ">=22.0.0 <23.0.0-0"
+                },
+                {
+                  "from": "24",
+                  "range": ">=24.0.0 <25.0.0-0"
                 }
               ],
               "step": "Setup Node.js",
@@ -2559,13 +2601,13 @@
             {
               "ranges": [
                 {
-                  "from": "20",
-                  "range": ">=20.0.0 <21.0.0-0"
+                  "from": "22",
+                  "range": ">=22.0.0 <23.0.0-0"
                 }
               ],
               "step": "Setup Node.js",
               "uses": "actions/setup-node",
-              "version": "20"
+              "version": "22"
             }
           ]
         },
@@ -2588,13 +2630,13 @@
             {
               "ranges": [
                 {
-                  "from": "20",
-                  "range": ">=20.0.0 <21.0.0-0"
+                  "from": "22",
+                  "range": ">=22.0.0 <23.0.0-0"
                 }
               ],
               "step": "Setup Node.js",
               "uses": "actions/setup-node",
-              "version": "20"
+              "version": "22"
             }
           ]
         },
@@ -2616,7 +2658,12 @@
         }
       ],
       "landings": [],
-      "mentions": [],
+      "mentions": [
+        {
+          "job": "test",
+          "path": "tsconfig.test.json"
+        }
+      ],
       "name": "CI",
       "permissions": [
         "contents:read",
@@ -2637,7 +2684,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 34
+          "files": 36
         }
       ],
       "readers": [],
@@ -2679,6 +2726,14 @@
           "path": "src/",
           "runKind": "executes",
           "via": "eslint eslint.config.mjs"
+        },
+        {
+          "directory": true,
+          "job": "test",
+          "matched": true,
+          "path": "tests/",
+          "runKind": "checks",
+          "via": "tsc tsconfig.test.json"
         },
         {
           "job": "test",
@@ -2893,12 +2948,19 @@
         {
           "job": "test",
           "matched": true,
+          "path": "tests/wave-g8-remediation.test.ts",
+          "runKind": "executes",
+          "via": "vitest"
+        },
+        {
+          "job": "test",
+          "matched": true,
           "path": "tests/wave-i-hardening.test.ts",
           "runKind": "executes",
           "via": "vitest"
         }
       ],
-      "runsCount": 35,
+      "runsCount": 37,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -2913,7 +2975,7 @@
       "stages": [],
       "tests": [
         {
-          "files": 31,
+          "files": 32,
           "job": "test",
           "junit": true,
           "runner": "vitest",
@@ -2924,7 +2986,7 @@
         },
         {
           "coverage": true,
-          "files": 31,
+          "files": 32,
           "job": "test",
           "runner": "vitest",
           "step": "Test coverage",
@@ -2994,6 +3056,14 @@
           "programs": [
             "npm"
           ],
+          "step": "Type-check site"
+        },
+        {
+          "dir": "site",
+          "job": "build",
+          "programs": [
+            "npm"
+          ],
           "step": "Build site"
         }
       ],
@@ -3002,6 +3072,7 @@
       "gated": [
         {
           "jobs": [
+            "build",
             "deploy"
           ],
           "pushes": false,
@@ -3149,7 +3220,7 @@
       "usesWorkflowToken": false
     },
     {
-      "checksCount": 0,
+      "checksCount": 1,
       "commands": [
         {
           "dir": "",
@@ -3298,6 +3369,10 @@
         {
           "job": "release",
           "path": "package.json"
+        },
+        {
+          "job": "release",
+          "path": "tsconfig.test.json"
         }
       ],
       "name": "Release",
@@ -3316,7 +3391,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 34
+          "files": 36
         }
       ],
       "readers": [],
@@ -3329,6 +3404,14 @@
           "path": "src/",
           "runKind": "executes",
           "via": "eslint eslint.config.mjs"
+        },
+        {
+          "directory": true,
+          "job": "release",
+          "matched": true,
+          "path": "tests/",
+          "runKind": "checks",
+          "via": "tsc tsconfig.test.json"
         },
         {
           "job": "release",
@@ -3543,12 +3626,19 @@
         {
           "job": "release",
           "matched": true,
+          "path": "tests/wave-g8-remediation.test.ts",
+          "runKind": "executes",
+          "via": "vitest"
+        },
+        {
+          "job": "release",
+          "matched": true,
           "path": "tests/wave-i-hardening.test.ts",
           "runKind": "executes",
           "via": "vitest"
         }
       ],
-      "runsCount": 32,
+      "runsCount": 34,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -3571,7 +3661,7 @@
       "stages": [],
       "tests": [
         {
-          "files": 31,
+          "files": 32,
           "job": "release",
           "runner": "vitest",
           "step": "Validate (clean + typecheck + lint + build + test + fuzz)",
@@ -3735,10 +3825,34 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "49d19f0e7035295777ca1f45c7e35af29b539289",
-    "tracked": 104
+    "commit": "088eaf4a3daba23ad41901f7a930e9365b1887e7",
+    "tracked": 106
   },
   "landings": [
+    {
+      "readers": [
+        {
+          "by": "tests/wave-g8-remediation.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": ".github/workflows/ci.yml",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "tests/wave-g8-remediation.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": ".github/workflows/pages.yml",
+      "writers": []
+    },
     {
       "readers": [
         {
@@ -3769,6 +3883,12 @@
         },
         {
           "by": "tests/version.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        },
+        {
+          "by": "tests/wave-g8-remediation.test.ts",
           "call": "readFileSync",
           "confidence": "ast",
           "fromTests": true
@@ -3813,12 +3933,78 @@
     {
       "readers": [
         {
+          "by": "tests/wave-g8-remediation.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "site/src/content/docs/handbook/getting-started.md",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "tests/wave-g8-remediation.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "site/src/site-config.ts",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
           "by": "eslint.config.mjs",
           "call": "literal",
           "confidence": "ast"
         }
       ],
       "target": "tests",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "tsconfig.test.json",
+          "call": "literal",
+          "confidence": "text"
+        }
+      ],
+      "target": "tests/bench.ts",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "tsconfig.test.json",
+          "call": "literal",
+          "confidence": "text"
+        }
+      ],
+      "target": "tsconfig.json",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": ".github/workflows/ci.yml",
+          "confidence": "config"
+        },
+        {
+          "by": ".github/workflows/release.yml",
+          "confidence": "config"
+        },
+        {
+          "by": "tests/wave-g8-remediation.test.ts",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "tsconfig.test.json",
       "writers": []
     }
   ],
@@ -4005,6 +4191,16 @@
       "field": "devDependencies",
       "kind": "registry",
       "manifest": "site/package.json",
+      "name": "@astrojs/check",
+      "purl": "pkg:npm/%40astrojs/check",
+      "range": "^0.9.6",
+      "version": "0.9.12",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "devDependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
       "name": "axe-core",
       "purl": "pkg:npm/axe-core",
       "range": "4.14.1",
@@ -4020,12 +4216,22 @@
       "range": "1.66.1",
       "version": "1.66.1",
       "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "devDependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "typescript",
+      "purl": "pkg:npm/typescript",
+      "range": "^5.8.3",
+      "version": "5.9.3",
+      "versionFrom": "site/package-lock.json"
     }
   ],
   "packageFacts": 1,
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 36,
+  "testFiles": 38,
   "unassigned": []
 }

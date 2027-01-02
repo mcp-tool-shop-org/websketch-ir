@@ -363,8 +363,7 @@ function flattenRemaining(
     { kind: "enter", node: rootChild, depth: startDepth, path: startPath },
   ];
 
-  while (stack.length > 0) {
-    const frame = stack.pop()!;
+  for (let frame = stack.pop(); frame !== undefined; frame = stack.pop()) {
     if (frame.kind === "exit") {
       ancestors.delete(frame.node);
       continue;
@@ -649,7 +648,18 @@ export function assignNodeIds(node: UINode, parentPath: string = ""): void {
  * when present. Scores are therefore relative — valid for ranking
  * candidate matches but not directly comparable across unrelated pairs.
  */
-export function nodeSimilarity(a: UINode, b: UINode): number {
+export interface NodeSimilarityOptions {
+  /** Include text hash comparison in similarity score (default: true) */
+  includeText?: boolean;
+  /** Include accessible name hash comparison in similarity score (default: true) */
+  includeName?: boolean;
+}
+
+export function nodeSimilarity(
+  a: UINode,
+  b: UINode,
+  options?: NodeSimilarityOptions,
+): number {
   let score = 0;
   let weights = 0;
 
@@ -681,11 +691,21 @@ export function nodeSimilarity(a: UINode, b: UINode): number {
     weights += 2; // Penalize if one has semantic and other doesn't
   }
 
-  // Text hash match
-  if (a.text?.hash && b.text?.hash && a.text.hash === b.text.hash) {
-    score += 1;
+  // Text hash match (when enabled)
+  if (options?.includeText !== false) {
+    if (a.text?.hash && b.text?.hash && a.text.hash === b.text.hash) {
+      score += 1;
+    }
+    weights += 1;
   }
-  weights += 1;
+
+  // Accessible name hash match (when enabled and present on either node)
+  if (options?.includeName !== false && (a.name_hash || b.name_hash)) {
+    if (a.name_hash && b.name_hash && a.name_hash === b.name_hash) {
+      score += 1;
+    }
+    weights += 1;
+  }
 
   // Handler event match (same set of event types → likely same component)
   const aHandlers = a.handlers;
