@@ -30,7 +30,7 @@ If you are building anything that needs to programmatically understand the layou
 
 Before you start, make sure you have:
 
-- **Node.js 18** or later installed (`node --version` to check)
+- **Node.js 20** or later installed (`node --version` to check)
 - **npm** (or any compatible package manager like pnpm or yarn)
 - Basic familiarity with TypeScript or JavaScript (you should be comfortable with imports, async/await, and JSON)
 - A terminal or command prompt you can run commands in

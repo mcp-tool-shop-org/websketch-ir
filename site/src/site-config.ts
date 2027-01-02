@@ -87,7 +87,7 @@ const fp = fingerprintCapture(capture);` },
       apis: [
         { signature: 'parseCapture(json: string, limits?): WebSketchCapture', description: 'Parse and validate a JSON capture string. Throws WebSketchException on error.' },
         { signature: 'renderAscii(capture, options?): string', description: 'Render a capture as an 80x24 ASCII wireframe with box-drawing borders.' },
-        { signature: 'renderForLLM(capture): string', description: 'LLM-optimized view with URL + viewport header and legend footer.' },
+        { signature: 'renderForLLM(capture, options?): string', description: 'LLM-optimized view with URL + viewport header and legend footer.' },
         { signature: 'diff(a, b, options?): DiffResult', description: 'Structural diff between two captures. Matches by geometry + role + semantics.' },
         { signature: 'formatDiff(result): string', description: 'Human-readable diff report with change counts and top changes.' },
         { signature: 'fingerprintCapture(capture, options?): string', description: 'Full structural fingerprint — roles + geometry + text + viewport aspect.' },
