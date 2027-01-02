@@ -91,12 +91,11 @@ export async function sha256(text: string): Promise<string> {
 }
 
 /**
- * FNV-1a 64-bit hash constants.
- * Using BigInt for proper 64-bit arithmetic.
+ * FNV-1a 64-bit prime low 16 bits (`0x100000001b3 = (1 << 40) + 0x1b3`).
+ * Operating on four 16-bit limbs avoids per-character BigInt allocations while
+ * preserving bit-for-bit identical 64-bit FNV-1a output for all UTF-16 strings.
  */
-const FNV1A_64_OFFSET = 0xcbf29ce484222325n;
-const FNV1A_64_PRIME = 0x100000001b3n;
-const MASK_64 = 0xffffffffffffffffn;
+const FNV1A_64_PRIME_LOW = 0x1b3;
 
 /**
  * FNV-1a 64-bit hash function.
@@ -111,12 +110,30 @@ const MASK_64 = 0xffffffffffffffffn;
  * use different string encodings (e.g., UTF-8 byte-level hashing).
  */
 function fnv1a64(text: string): string {
-  let hash = FNV1A_64_OFFSET;
+  // FNV-1a 64-bit offset basis 0xcbf29ce484222325 split into 16-bit limbs.
+  let h0 = 0x2325;
+  let h1 = 0x8422;
+  let h2 = 0x9ce4;
+  let h3 = 0xcbf2;
+
   for (let i = 0; i < text.length; i++) {
-    hash ^= BigInt(text.charCodeAt(i));
-    hash = (hash * FNV1A_64_PRIME) & MASK_64;
+    const lo0 = h0 ^ text.charCodeAt(i);
+    // Multiply by 0x100000001b3 = 0x1b3 + 2^40 (mod 2^64).
+    // All intermediates stay below 2.9e7 (well within signed 32-bit int range).
+    const t0 = lo0 * FNV1A_64_PRIME_LOW;
+    const t1 = h1 * FNV1A_64_PRIME_LOW + (t0 >>> 16);
+    const t2 = h2 * FNV1A_64_PRIME_LOW + (t1 >>> 16) + ((lo0 & 0xff) << 8);
+    const t3 = h3 * FNV1A_64_PRIME_LOW + (t2 >>> 16) + (lo0 >>> 8) + ((h1 & 0xff) << 8);
+
+    h0 = t0 & 0xffff;
+    h1 = t1 & 0xffff;
+    h2 = t2 & 0xffff;
+    h3 = t3 & 0xffff;
   }
-  return hash.toString(16).padStart(16, "0");
+
+  const hi = ((h3 << 16) | h2) >>> 0;
+  const lo = ((h1 << 16) | h0) >>> 0;
+  return hi.toString(16).padStart(8, "0") + lo.toString(16).padStart(8, "0");
 }
 
 /**

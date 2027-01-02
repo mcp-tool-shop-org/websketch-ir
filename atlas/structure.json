@@ -29,7 +29,7 @@
           "path": ".github/websketch-logo.png"
         },
         {
-          "hash": "b7143c464043d13c7c0666fd62ccc7ee3add63fae3c5b27153d43c6dac567fda",
+          "hash": "1633c7b59e93be667b892721f3ec930f91a52d6d08748de3c8b3aee79a8eb64f",
           "path": ".github/workflows/ci.yml"
         },
         {
@@ -37,7 +37,7 @@
           "path": ".github/workflows/pages.yml"
         },
         {
-          "hash": "7ce13962141097d91addb293d0c26ee2bd331d1e1b2f14c8fa9d91bcd99c3211",
+          "hash": "5ad200e06ed410353c14697fa06b5134a4eaf75247ac9f4ae9fcc958d2bb3566",
           "path": ".github/workflows/release.yml"
         },
         {
@@ -209,7 +209,7 @@
           "path": "logo.png"
         },
         {
-          "hash": "e288200c52f8dfbdfc66fbe4aed090823e693c7c2ba6269fd26b831387440572",
+          "hash": "976b0771149a4226023c2238f4ef3cda077810fa0633499bb6cfcb80d8d8f673",
           "path": "package-lock.json"
         },
         {
@@ -240,7 +240,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "1218770510267fc78eb71b57dc6dd6fc012f49675f836aec149a0919881ca03b",
+          "hash": "40771ba986a37b34dbc01730147e8ca0c1f12ebd917cbb45e38c39d8c1e3f75e",
           "importNames": [
             {
               "form": "import",
@@ -296,16 +296,64 @@
           "path": "site/astro.config.mjs"
         },
         {
-          "hash": "d94ce4486a76f7e97d54d031b3a74ef56fbbabcdcf41862d2ed98512cf5a0973",
+          "hash": "639c41bc5cca705c5873b5176a944f75d23b50d36666abd7dba29a5b0fbed830",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 4,
+              "names": [
+                {
+                  "name": "chromium"
+                }
+              ],
+              "purl": "pkg:npm/playwright-core",
+              "specifier": "playwright-core",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/playwright-core"
+            }
+          ],
+          "path": "site/check-site.mjs"
+        },
+        {
+          "hash": "8311f1e059f890dcdea8699081c8df887fe5dfc09372ec5b427c75a189fb0393",
           "path": "site/package-lock.json"
         },
         {
-          "hash": "f3ce2d04a9fbdbfd6bfc83bd949e1981512a7f3062167eb9c5b7c4d2225c89fd",
+          "hash": "119eceb3c257618f0ec1ef1c7849e3cb957d9791190b034a92ce8d5e92dc2f9d",
           "path": "site/package.json"
         },
         {
           "hash": "df050f806c1fd7487b2c0cc015416ba27909c6df488ceb57a06ef258ef4e0f71",
           "path": "site/public/favicon.svg"
+        },
+        {
+          "hash": "7c88df21504b12199a43eb93a075a6c4aad8b769cab5ec3e5f8a927a8587f4a1",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 2,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/%40astrojs/starlight",
+              "specifier": "@astrojs/starlight/components/Head.astro",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/%40astrojs/starlight"
+            }
+          ],
+          "path": "site/src/HandbookHead.astro"
         },
         {
           "constantOnly": true,
@@ -381,7 +429,7 @@
           "path": "site/src/content/docs/handbook/recipes.md"
         },
         {
-          "hash": "391533713539035d3c92282579d43de0f137067867fdb502d7eaea3c74601d2a",
+          "hash": "46b5f8cd283105ff53a0d0e76ba97613c827b9d4503cfa8d39252c84f4f23a90",
           "importNames": [
             {
               "form": "import",
@@ -485,6 +533,13 @@
           "path": "site/src/pages/index.astro"
         },
         {
+          "exports": [
+            "enableScrolling"
+          ],
+          "hash": "d2b4c67ac623182cadc1b754651ba7dae263023bbed51ebef92a658a6b64cd90",
+          "path": "site/src/scrolling.ts"
+        },
+        {
           "constantOnly": true,
           "hash": "66207d8eb9349134585b3c2ef167d6b3e67f37bb426350f7952171c79cdd4bcd",
           "importNames": [
@@ -515,7 +570,7 @@
           "path": "site/src/styles/global.css"
         },
         {
-          "hash": "330ca01f8733311bd6915b020b18c69670f974ec47ba617ef3e57e20e71ac8ec",
+          "hash": "beee69273598e1b4f65b70502c92b8e67d0342eaab5e9027ec7767d857e67e67",
           "path": "site/src/styles/starlight-custom.css"
         },
         {
@@ -590,7 +645,7 @@
             "formatDiffJson",
             "prepareDiff"
           ],
-          "hash": "973bf4b01cf0bd8ad976e812945b93989eea792d051f7db793a78471a9921f55",
+          "hash": "b620264559883d54c1c5ca9082bb6f3fcacd3d732c95f1a76ec8271e5c94fa0d",
           "importsFiles": [
             "src/grammar.ts",
             "src/hash.ts"
@@ -823,6 +878,7 @@
         },
         {
           "exports": [
+            "analyzeCaptureTree",
             "assignNodeIds",
             "bboxSimilarity",
             "bboxToString",
@@ -834,7 +890,7 @@
             "nodeSimilarity",
             "quantizeBbox"
           ],
-          "hash": "e624a145be886fc5a5defbafc08a39debe86bf4a617a378cc2bc1aad0d5e39db",
+          "hash": "69e6234a30d3a24e6c765db38803dfb153983257f4ea31cb5f6692e9ed8212c0",
           "importsFiles": [
             "src/grammar.ts",
             "src/text.ts"
@@ -921,7 +977,7 @@
               "line": 86
             }
           ],
-          "hash": "34d936a653e8b9f18f0485004e135500df2790ffef0a4a5134ad6b2a9b24c44a",
+          "hash": "7f0c18469bb847d775c63f5df7acaa7f252b4749708bf7649bfa58ac1debcd51",
           "importOrder": [
             "src/grammar.ts",
             "src/errors.ts"
@@ -953,7 +1009,7 @@
       "testRunners": [
         "vitest"
       ],
-      "testedBy": 32,
+      "testedBy": 33,
       "unresolvedSites": 0
     },
     {
@@ -1696,6 +1752,49 @@
           "testFramework": "vitest"
         },
         {
+          "hash": "00cade60dda674eee6ad1b578bccd5eaaa38446e10380cd981f08cf2274aa04b",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            }
+          ],
+          "importOrder": [
+            "src/index.ts",
+            "src/hash.ts",
+            "tests/fixtures/index.ts",
+            "tests/fixtures/captures.ts"
+          ],
+          "importsFiles": [
+            "src/hash.ts",
+            "src/index.ts",
+            "tests/fixtures/captures.ts",
+            "tests/fixtures/index.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "tests/perf-and-diff-regression.test.ts",
+          "testFramework": "vitest"
+        },
+        {
           "hash": "ab9d637ab568d84b550a80c8eeb5f6a18eeb8708ad14f8eb31f7d2ab09c64e34",
           "importNames": [
             {
@@ -2155,6 +2254,33 @@
       "checksCount": 0,
       "commands": [
         {
+          "dir": "site",
+          "job": "site-accessibility",
+          "programs": [
+            "npm"
+          ],
+          "step": "2"
+        },
+        {
+          "dir": "site",
+          "job": "site-accessibility",
+          "programs": [
+            "npm"
+          ],
+          "step": "3"
+        },
+        {
+          "dir": "site",
+          "job": "site-accessibility",
+          "programs": [
+            "./node_modules/.bin/astro",
+            "curl",
+            "node",
+            "trap"
+          ],
+          "step": "Verify responsive layout, keyboard access and contrast"
+        },
+        {
           "dir": "",
           "job": "test",
           "programs": [
@@ -2297,6 +2423,35 @@
       "jobs": [
         {
           "basis": "declared",
+          "name": "site-accessibility",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ],
+          "setup": [
+            {
+              "ranges": [
+                {
+                  "from": "22",
+                  "range": ">=22.0.0 <23.0.0-0"
+                }
+              ],
+              "step": "1",
+              "uses": "actions/setup-node",
+              "version": "22"
+            }
+          ]
+        },
+        {
+          "basis": "declared",
           "name": "test",
           "runsOn": [
             {
@@ -2429,6 +2584,11 @@
       "pushes": false,
       "reach": [
         {
+          "boundary": "site",
+          "depth": 0,
+          "files": 8
+        },
+        {
           "boundary": "src",
           "depth": 0,
           "files": 12
@@ -2436,11 +2596,31 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 32
+          "files": 33
         }
       ],
       "readers": [],
       "runs": [
+        {
+          "job": "site-accessibility",
+          "matched": true,
+          "path": "site/astro.config.mjs",
+          "runKind": "executes",
+          "via": "astro build"
+        },
+        {
+          "job": "site-accessibility",
+          "path": "site/check-site.mjs",
+          "runKind": "executes"
+        },
+        {
+          "directory": true,
+          "job": "site-accessibility",
+          "matched": true,
+          "path": "site/src/",
+          "runKind": "executes",
+          "via": "astro build"
+        },
         {
           "built": true,
           "directory": true,
@@ -2581,6 +2761,13 @@
         {
           "job": "test",
           "matched": true,
+          "path": "tests/perf-and-diff-regression.test.ts",
+          "runKind": "executes",
+          "via": "vitest"
+        },
+        {
+          "job": "test",
+          "matched": true,
           "path": "tests/query.test.ts",
           "runKind": "executes",
           "via": "vitest"
@@ -2663,7 +2850,7 @@
           "via": "vitest"
         }
       ],
-      "runsCount": 30,
+      "runsCount": 34,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -2678,7 +2865,7 @@
       "stages": [],
       "tests": [
         {
-          "files": 29,
+          "files": 30,
           "job": "test",
           "junit": true,
           "runner": "vitest",
@@ -2689,7 +2876,7 @@
         },
         {
           "coverage": true,
-          "files": 29,
+          "files": 30,
           "job": "test",
           "runner": "vitest",
           "step": "Test coverage",
@@ -2846,7 +3033,7 @@
         {
           "boundary": "site",
           "depth": 0,
-          "files": 5
+          "files": 7
         }
       ],
       "readers": [],
@@ -2979,29 +3166,16 @@
           "dir": "",
           "job": "release",
           "programs": [
-            "npm"
-          ],
-          "step": "npm pack dry-run (verify shape)"
-        },
-        {
-          "dir": "",
-          "job": "release",
-          "programs": [
-            "1",
+            "cd",
             "echo",
-            "npm"
-          ],
-          "step": "Publish to npm with provenance (OIDC trusted publisher)"
-        },
-        {
-          "dir": "",
-          "job": "release",
-          "programs": [
-            "ls",
+            "jq",
             "mkdir",
-            "npm"
+            "npm",
+            "openssl",
+            "sha256sum",
+            "shopt"
           ],
-          "step": "Pack release tarball"
+          "step": "Pack once and record the release checksum"
         },
         {
           "dir": "",
@@ -3017,6 +3191,21 @@
             "rm"
           ],
           "step": "Stage Sigstore bundle and create draft GitHub Release"
+        },
+        {
+          "dir": "",
+          "job": "release",
+          "programs": [
+            "cd",
+            "echo",
+            "jq",
+            "npm",
+            "openssl",
+            "sha256sum",
+            "shopt",
+            "sleep"
+          ],
+          "step": "Publish the staged archive with provenance and verify npm integrity"
         }
       ],
       "elsewhere": [],
@@ -3079,7 +3268,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 32
+          "files": 33
         }
       ],
       "readers": [],
@@ -3215,6 +3404,13 @@
         {
           "job": "release",
           "matched": true,
+          "path": "tests/perf-and-diff-regression.test.ts",
+          "runKind": "executes",
+          "via": "vitest"
+        },
+        {
+          "job": "release",
+          "matched": true,
           "path": "tests/query.test.ts",
           "runKind": "executes",
           "via": "vitest"
@@ -3297,7 +3493,7 @@
           "via": "vitest"
         }
       ],
-      "runsCount": 30,
+      "runsCount": 31,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -3307,8 +3503,7 @@
         "opensPullRequests": false,
         "packages": [
           {
-            "dir": "",
-            "name": "@mcptoolshop/websketch-ir",
+            "chosenBy": "tag",
             "registry": "npm"
           }
         ],
@@ -3321,7 +3516,7 @@
       "stages": [],
       "tests": [
         {
-          "files": 29,
+          "files": 30,
           "job": "release",
           "runner": "vitest",
           "step": "Validate (clean + typecheck + lint + build + test + fuzz)",
@@ -3470,6 +3665,7 @@
       },
       "stages": [],
       "triggers": [],
+      "unpublished": true,
       "uses": [],
       "usesWorkflowToken": false
     }
@@ -3484,8 +3680,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "a94c868efa837a8cb32f8e0478a4952628f7879e",
-    "tracked": 99
+    "commit": "aeb657f0a61f8476e1cebffd51f6ab120a2ce205",
+    "tracked": 103
   },
   "landings": [
     {
@@ -3584,7 +3780,7 @@
       "path": "site/package.json",
       "private": true,
       "role": "installed",
-      "roleFrom": "door CI, job audit, step Install site dependencies (lockfile-pinned, no lifecycle scripts): npm ci in site",
+      "roleFrom": "door CI, job site-accessibility, step 2: npm ci in site",
       "version": "0.0.1"
     }
   ],
@@ -3667,7 +3863,7 @@
       "name": "rimraf",
       "purl": "pkg:npm/rimraf",
       "range": "^6.1.4",
-      "version": "6.1.4",
+      "version": "6.1.7",
       "versionFrom": "package-lock.json"
     },
     {
@@ -3716,8 +3912,8 @@
       "manifest": "site/package.json",
       "name": "@mcptoolshop/site-theme",
       "purl": "pkg:npm/%40mcptoolshop/site-theme",
-      "range": "^0.3.4",
-      "version": "0.3.5",
+      "range": "^2.4.3",
+      "version": "2.4.3",
       "versionFrom": "site/package-lock.json"
     },
     {
@@ -3749,24 +3945,32 @@
       "range": "^4.3.1",
       "version": "4.3.3",
       "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "devDependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "axe-core",
+      "purl": "pkg:npm/axe-core",
+      "range": "4.14.1",
+      "version": "4.14.1",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "devDependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "playwright-core",
+      "purl": "pkg:npm/playwright-core",
+      "range": "1.66.1",
+      "version": "1.66.1",
+      "versionFrom": "site/package-lock.json"
     }
   ],
   "packageFacts": 1,
-  "packagesPublished": [
-    {
-      "doors": [
-        "Release"
-      ],
-      "how": "named by the publish",
-      "manifest": "package.json",
-      "name": "@mcptoolshop/websketch-ir",
-      "purl": "pkg:npm/%40mcptoolshop/websketch-ir",
-      "repository": "https://github.com/mcp-tool-shop-org/websketch-ir",
-      "version": "2.3.2"
-    }
-  ],
+  "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 34,
+  "testFiles": 35,
   "unassigned": []
 }

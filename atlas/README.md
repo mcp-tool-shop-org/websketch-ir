@@ -1,26 +1,28 @@
 # websketch-ir: how it works
 
-Mapped at 2026-12-09 from commit a94c868 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit aeb657f by Atlas 1.28.0.
 
 ## What this is
 
-6 parts, mostly TypeScript (47 files), CSS (2), JavaScript (2) and Astro (1). Work enters through 5 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People import @mcptoolshop/websketch-ir.
+6 parts, mostly TypeScript (49 files), JavaScript (3), Astro (2) and CSS (2). Work enters through 5 doors; the busiest is CI, which reaches 3 parts. It publishes a package to npm, chosen by the tag. It deploys a site to GitHub Pages.
 
-## What changed since 2026-12-08 (e27c103)
+## What changed since 2026-12-09 (a94c868)
 
-Nothing structural changed since 2026-12-08; 6 files changed content.
+- CI now also runs site/astro.config.mjs, site/check-site.mjs, site/src/ and 1 more.
+- Release now also runs tests/perf-and-diff-regression.test.ts.
+- 4 files added and 11 changed content, across 5 parts.
 
 ## What comes in
 
-1. **CI.** On a pull request to main; on a push to main touching 7 paths; or by hand. Runs tests/codegen.test.ts, tests/compat.test.ts, tests/diff.test.ts and 26 more; builds src/.
-2. **Release.** When a tag matching `v*` is pushed; or by hand. Runs tests/codegen.test.ts, tests/compat.test.ts, tests/diff.test.ts and 26 more; builds src/.
+1. **CI.** On a pull request to main; on a push to main touching 7 paths; or by hand. Runs site/check-site.mjs, site/astro.config.mjs, site/src/ and 30 more; builds src/.
+2. **Release.** When a tag matching `v*` is pushed; or by hand. Runs tests/codegen.test.ts, tests/compat.test.ts, tests/diff.test.ts and 27 more; builds src/.
 3. **Deploy site to GitHub Pages.** On a pull request to main touching 2 paths; on a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 4. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`37 2 * * 6`), Saturday at 02:37 UTC; or by hand. Runs no file this map can see.
-5. **@mcptoolshop/websketch-ir** (the package people import). Loads src/index.ts, src/codegen/index.ts, src/errors.ts and 1 more.
+5. **@mcptoolshop/websketch-ir** (the package's entry, not published from here). Loads src/index.ts, src/codegen/index.ts, src/errors.ts and 1 more.
 
 ## What happens through CI
 
-1. The workflow runs 29 files in tests; it builds src/ in src.
+1. The workflow runs site/check-site.mjs, site/astro.config.mjs and site/src/ in the site and 30 files in tests; it builds src/ in src.
 2. It uploads coverage to Codecov.
 3. It scans for secrets with TruffleHog.
 
@@ -30,17 +32,18 @@ CI writes nothing this map can see.
 
 ## The other doors
 
-**Release** runs tests/codegen.test.ts, tests/compat.test.ts, tests/diff.test.ts and 26 more, builds src/, publishes to npm, and creates a GitHub release.
+**Release** runs tests/codegen.test.ts, tests/compat.test.ts, tests/diff.test.ts and 27 more, builds src/, publishes a package to npm, chosen by the tag, and creates a GitHub release.
 
 **Deploy site to GitHub Pages** runs site/astro.config.mjs and site/src/, and deploys the site on a push to main or by hand.
 
 **OpenSSF Scorecard** runs no file this map can see and uploads a SARIF report to code scanning.
 
-**@mcptoolshop/websketch-ir** (the package people import) loads src/index.ts, src/codegen/index.ts, src/errors.ts and 1 more.
+**@mcptoolshop/websketch-ir** (the package's entry, not published from here) loads src/index.ts, src/codegen/index.ts, src/errors.ts and 1 more.
 
 ## What breaks what
 
 - **src** is imported only from tests, by 1 part (tests), and sits on the path of 3 doors.
+- **the site** is imported by no other part and sits on the path of 2 doors.
 - **tests** is imported by no other part and sits on the path of 2 doors.
 
 ## What tends to change together

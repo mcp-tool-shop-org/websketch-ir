@@ -47,39 +47,6 @@ export function bboxToString(bbox: BBox01, precision: number = 3): string {
 // =============================================================================
 
 /**
- * Hash input for a single node (excluding children).
- */
-interface NodeHashInput {
-  role: string;
-  bbox: string;
-  interactive: boolean;
-  visible: boolean;
-  enabled?: boolean;
-  semantic?: string;
-  text_hash?: string;
-  name_hash?: string;
-  z?: number;
-}
-
-/**
- * Create hash input from a node (shallow, no children).
- */
-function nodeToHashInput(node: UINode): NodeHashInput {
-  const qbbox = quantizeBbox(node.bbox);
-  return {
-    role: node.role,
-    bbox: bboxToString(qbbox),
-    interactive: node.interactive,
-    visible: node.visible,
-    enabled: node.enabled,
-    semantic: node.semantic,
-    text_hash: node.text?.hash,
-    name_hash: node.name_hash,
-    z: node.z,
-  };
-}
-
-/**
  * Options for node hashing.
  */
 export interface HashOptions {
@@ -101,7 +68,7 @@ export interface HashOptions {
   includePattern?: boolean;
 }
 
-const DEFAULT_HASH_OPTIONS: HashOptions = {
+const DEFAULT_HASH_OPTIONS: Required<HashOptions> = {
   includeText: true,
   includeName: true,
   includeZ: false,
@@ -112,39 +79,67 @@ const DEFAULT_HASH_OPTIONS: HashOptions = {
   includePattern: true,
 };
 
-/**
- * Compute structural hash for a node (without children).
- */
-export function hashNodeShallow(node: UINode, options: HashOptions = {}): string {
-  const opts = { ...DEFAULT_HASH_OPTIONS, ...options };
-  const input = nodeToHashInput(node);
+const LAYOUT_HASH_OPTIONS: Required<HashOptions> = {
+  ...DEFAULT_HASH_OPTIONS,
+  includeText: false,
+  includeName: false,
+};
 
+function resolveHashOptions(options?: HashOptions): Required<HashOptions> {
+  if (!options) return DEFAULT_HASH_OPTIONS;
+  return {
+    includeText: options.includeText ?? DEFAULT_HASH_OPTIONS.includeText,
+    includeName: options.includeName ?? DEFAULT_HASH_OPTIONS.includeName,
+    includeZ: options.includeZ ?? DEFAULT_HASH_OPTIONS.includeZ,
+    includeHandlers: options.includeHandlers ?? DEFAULT_HASH_OPTIONS.includeHandlers,
+    includeBindings: options.includeBindings ?? DEFAULT_HASH_OPTIONS.includeBindings,
+    includeState: options.includeState ?? DEFAULT_HASH_OPTIONS.includeState,
+    includeStyle: options.includeStyle ?? DEFAULT_HASH_OPTIONS.includeStyle,
+    includePattern: options.includePattern ?? DEFAULT_HASH_OPTIONS.includePattern,
+  };
+}
+
+/**
+ * Format a quantized bbox string directly without intermediate array allocation.
+ */
+function quantizedBboxString(bbox: BBox01): string {
+  const b0 = (Math.round(bbox[0] / BBOX_QUANT_STEP) * BBOX_QUANT_STEP).toFixed(3);
+  const b1 = (Math.round(bbox[1] / BBOX_QUANT_STEP) * BBOX_QUANT_STEP).toFixed(3);
+  const b2 = (Math.round(bbox[2] / BBOX_QUANT_STEP) * BBOX_QUANT_STEP).toFixed(3);
+  const b3 = (Math.round(bbox[3] / BBOX_QUANT_STEP) * BBOX_QUANT_STEP).toFixed(3);
+  return `${b0},${b1},${b2},${b3}`;
+}
+
+/**
+ * Internal shallow hash using pre-resolved options.
+ */
+function hashNodeShallowResolved(node: UINode, opts: Required<HashOptions>): string {
   // Build deterministic string representation
   const parts: string[] = [
-    `r:${input.role}`,
-    `b:${input.bbox}`,
-    `i:${input.interactive ? 1 : 0}`,
-    `v:${input.visible ? 1 : 0}`,
+    `r:${node.role}`,
+    `b:${quantizedBboxString(node.bbox)}`,
+    `i:${node.interactive ? 1 : 0}`,
+    `v:${node.visible ? 1 : 0}`,
   ];
 
-  if (input.enabled !== undefined) {
-    parts.push(`e:${input.enabled ? 1 : 0}`);
+  if (node.enabled !== undefined) {
+    parts.push(`e:${node.enabled ? 1 : 0}`);
   }
 
-  if (input.semantic) {
-    parts.push(`s:${input.semantic}`);
+  if (node.semantic) {
+    parts.push(`s:${node.semantic}`);
   }
 
-  if (opts.includeText && input.text_hash) {
-    parts.push(`t:${input.text_hash.slice(0, 16)}`); // Truncate for efficiency
+  if (opts.includeText && node.text?.hash) {
+    parts.push(`t:${node.text.hash.slice(0, 16)}`); // Truncate for efficiency
   }
 
-  if (opts.includeName && input.name_hash) {
-    parts.push(`n:${input.name_hash.slice(0, 16)}`);
+  if (opts.includeName && node.name_hash) {
+    parts.push(`n:${node.name_hash.slice(0, 16)}`);
   }
 
-  if (opts.includeZ && input.z !== undefined) {
-    parts.push(`z:${input.z}`);
+  if (opts.includeZ && node.z !== undefined) {
+    parts.push(`z:${node.z}`);
   }
 
   // Handler intents (sorted for determinism)
@@ -194,6 +189,13 @@ export function hashNodeShallow(node: UINode, options: HashOptions = {}): string
 }
 
 /**
+ * Compute structural hash for a node (without children).
+ */
+export function hashNodeShallow(node: UINode, options?: HashOptions): string {
+  return hashNodeShallowResolved(node, resolveHashOptions(options));
+}
+
+/**
  * Maximum recursion depth for {@link hashNodeDeep}. A defensive ceiling that
  * matches the validator's spirit: well-formed UI trees are nowhere near this
  * deep, so a tree exceeding it indicates a cycle or pathological input. Hitting
@@ -201,6 +203,78 @@ export function hashNodeShallow(node: UINode, options: HashOptions = {}): string
  * hash) rather than overflowing the stack.
  */
 const MAX_HASH_DEPTH = 1000;
+
+/**
+ * Coerce a coordinate to a finite, comparable value: non-finite (NaN/Infinity)
+ * sorts last deterministically instead of producing implementation-defined order.
+ */
+function finiteCoord(c: number): number {
+  return Number.isFinite(c) ? c : Infinity;
+}
+
+interface ChildSortEntry {
+  child: UINode;
+  y: number;
+  x: number;
+  shallow: string | undefined;
+}
+
+function hashNodeDeepResolved(
+  node: UINode,
+  opts: Required<HashOptions>,
+  depth: number,
+  precomputedShallow?: string,
+): string {
+  const shallowHash = precomputedShallow ?? hashNodeShallowResolved(node, opts);
+
+  if (depth >= MAX_HASH_DEPTH || !node.children || node.children.length === 0) {
+    return shallowHash;
+  }
+
+  const children = node.children;
+  if (children.length === 1) {
+    const childHash = hashNodeDeepResolved(children[0], opts, depth + 1);
+    return hashSync(`${shallowHash}|c:[${childHash}]`);
+  }
+
+  // Sort children by position for deterministic ordering, lazily memoizing
+  // each child's shallow hash so tied siblings are never hashed more than once
+  // across comparator calls and recursive hashing.
+  const entries = new Array<ChildSortEntry>(children.length);
+  for (let i = 0; i < children.length; i++) {
+    const child = children[i];
+    entries[i] = {
+      child,
+      y: finiteCoord(child.bbox[1]),
+      x: finiteCoord(child.bbox[0]),
+      shallow: undefined,
+    };
+  }
+
+  entries.sort((a, b) => {
+    // Primary sort: y position (NaN-safe)
+    const yDiff = a.y - b.y;
+    if (Number.isFinite(yDiff) && Math.abs(yDiff) > BBOX_QUANT_STEP) return yDiff;
+    // Secondary sort: x position (NaN-safe)
+    const xDiff = a.x - b.x;
+    if (Number.isFinite(xDiff) && xDiff !== 0) return xDiff;
+    // Final tiebreaker: cached shallow hash, so equal/non-finite positions
+    // still order reproducibly without recomputing hashes per comparison.
+    if (a.shallow === undefined) a.shallow = hashNodeShallowResolved(a.child, opts);
+    if (b.shallow === undefined) b.shallow = hashNodeShallowResolved(b.child, opts);
+    return a.shallow.localeCompare(b.shallow);
+  });
+
+  // Hash children recursively, reusing any shallow hash computed during sort.
+  const childHashes = new Array<string>(entries.length);
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
+    childHashes[i] = hashNodeDeepResolved(entry.child, opts, depth + 1, entry.shallow);
+  }
+
+  // Combine shallow hash with child hashes
+  return hashSync(`${shallowHash}|c:[${childHashes.join(",")}]`);
+}
 
 /**
  * Compute structural hash for a node including children (recursive).
@@ -218,38 +292,168 @@ const MAX_HASH_DEPTH = 1000;
  */
 export function hashNodeDeep(
   node: UINode,
-  options: HashOptions = {},
+  options?: HashOptions,
   depth: number = 0,
 ): string {
-  const shallowHash = hashNodeShallow(node, options);
+  return hashNodeDeepResolved(node, resolveHashOptions(options), depth);
+}
 
-  if (depth >= MAX_HASH_DEPTH || !node.children || node.children.length === 0) {
-    return shallowHash;
+// =============================================================================
+// Single-Pass Capture Analysis (internal to diff engine)
+// =============================================================================
+
+export interface AnalyzedFlatNode {
+  node: UINode;
+  depth: number;
+  path: string;
+  hash: string;
+}
+
+export interface CaptureAnalysis {
+  flat: AnalyzedFlatNode[];
+  fingerprint: string;
+  layoutFingerprint: string;
+}
+
+interface DualHashResult {
+  y: number;
+  x: number;
+  fullShallow: string;
+  layoutShallow: string;
+  fullDeep: string;
+  layoutDeep: string;
+}
+
+function flattenRemaining(
+  node: UINode,
+  depth: number,
+  path: string,
+  flat: AnalyzedFlatNode[],
+): void {
+  const currentPath = path ? `${path}/${node.role}` : node.role;
+  const fullShallow = hashNodeShallowResolved(node, DEFAULT_HASH_OPTIONS);
+  flat.push({ node, depth, path: currentPath, hash: fullShallow });
+  if (node.children) {
+    for (let i = 0; i < node.children.length; i++) {
+      flattenRemaining(node.children[i], depth + 1, `${currentPath}[${i}]`, flat);
+    }
+  }
+}
+
+/**
+ * Flatten a capture tree and compute both full and layout fingerprints in a
+ * single depth-first traversal, reusing shallow hashes across flat nodes and
+ * deep hashing.
+ */
+export function analyzeCaptureTree(capture: WebSketchCapture): CaptureAnalysis {
+  const flat: AnalyzedFlatNode[] = [];
+
+  function visit(node: UINode, depth: number, path: string): DualHashResult {
+    const currentPath = path ? `${path}/${node.role}` : node.role;
+    const fullShallow = hashNodeShallowResolved(node, DEFAULT_HASH_OPTIONS);
+    const hasTextOrName = Boolean(node.text?.hash || node.name_hash);
+    const layoutShallow = hasTextOrName
+      ? hashNodeShallowResolved(node, LAYOUT_HASH_OPTIONS)
+      : fullShallow;
+
+    flat.push({ node, depth, path: currentPath, hash: fullShallow });
+
+    const y = finiteCoord(node.bbox[1]);
+    const x = finiteCoord(node.bbox[0]);
+    const children = node.children;
+
+    if (!children || children.length === 0) {
+      return {
+        y,
+        x,
+        fullShallow,
+        layoutShallow,
+        fullDeep: fullShallow,
+        layoutDeep: layoutShallow,
+      };
+    }
+
+    if (depth >= MAX_HASH_DEPTH) {
+      // Match hashNodeDeep depth cap while still populating flat entries.
+      for (let i = 0; i < children.length; i++) {
+        flattenRemaining(children[i], depth + 1, `${currentPath}[${i}]`, flat);
+      }
+      return {
+        y,
+        x,
+        fullShallow,
+        layoutShallow,
+        fullDeep: fullShallow,
+        layoutDeep: layoutShallow,
+      };
+    }
+
+    if (children.length === 1) {
+      const only = visit(children[0], depth + 1, `${currentPath}[0]`);
+      return {
+        y,
+        x,
+        fullShallow,
+        layoutShallow,
+        fullDeep: hashSync(`${fullShallow}|c:[${only.fullDeep}]`),
+        layoutDeep: hashSync(`${layoutShallow}|c:[${only.layoutDeep}]`),
+      };
+    }
+
+    const entries = new Array<DualHashResult>(children.length);
+    let anyLayoutDiffers = false;
+    for (let i = 0; i < children.length; i++) {
+      const res = visit(children[i], depth + 1, `${currentPath}[${i}]`);
+      if (res.layoutShallow !== res.fullShallow) {
+        anyLayoutDiffers = true;
+      }
+      entries[i] = res;
+    }
+
+    let hadPosTie = false;
+    entries.sort((a, b) => {
+      const yDiff = a.y - b.y;
+      if (Number.isFinite(yDiff) && Math.abs(yDiff) > BBOX_QUANT_STEP) return yDiff;
+      const xDiff = a.x - b.x;
+      if (Number.isFinite(xDiff) && xDiff !== 0) return xDiff;
+      hadPosTie = true;
+      return a.fullShallow.localeCompare(b.fullShallow);
+    });
+
+    const fullChildHashes = new Array<string>(entries.length);
+    for (let i = 0; i < entries.length; i++) {
+      fullChildHashes[i] = entries[i].fullDeep;
+    }
+    const fullDeep = hashSync(`${fullShallow}|c:[${fullChildHashes.join(",")}]`);
+
+    if (hadPosTie && anyLayoutDiffers) {
+      entries.sort((a, b) => {
+        const yDiff = a.y - b.y;
+        if (Number.isFinite(yDiff) && Math.abs(yDiff) > BBOX_QUANT_STEP) return yDiff;
+        const xDiff = a.x - b.x;
+        if (Number.isFinite(xDiff) && xDiff !== 0) return xDiff;
+        return a.layoutShallow.localeCompare(b.layoutShallow);
+      });
+    }
+
+    const layoutChildHashes = new Array<string>(entries.length);
+    for (let i = 0; i < entries.length; i++) {
+      layoutChildHashes[i] = entries[i].layoutDeep;
+    }
+    const layoutDeep = hashSync(`${layoutShallow}|c:[${layoutChildHashes.join(",")}]`);
+
+    return { y, x, fullShallow, layoutShallow, fullDeep, layoutDeep };
   }
 
-  // Coerce a coordinate to a finite, comparable value: non-finite (NaN/Infinity)
-  // sorts last deterministically instead of producing implementation-defined order.
-  const coord = (c: number): number => (Number.isFinite(c) ? c : Infinity);
+  const rootRes = visit(capture.root, 0, "");
+  const aspect = Number.isFinite(capture.viewport.aspect) ? capture.viewport.aspect : 0;
+  const aspectKey = aspect.toFixed(2);
 
-  // Sort children by position for deterministic ordering
-  const sortedChildren = [...node.children].sort((a, b) => {
-    // Primary sort: y position (NaN-safe)
-    const yDiff = coord(a.bbox[1]) - coord(b.bbox[1]);
-    if (Number.isFinite(yDiff) && Math.abs(yDiff) > BBOX_QUANT_STEP) return yDiff;
-    // Secondary sort: x position (NaN-safe)
-    const xDiff = coord(a.bbox[0]) - coord(b.bbox[0]);
-    if (Number.isFinite(xDiff) && xDiff !== 0) return xDiff;
-    // Final tiebreaker: shallow hash, so equal/non-finite positions still order
-    // reproducibly regardless of input child order.
-    return hashNodeShallow(a, options).localeCompare(hashNodeShallow(b, options));
-  });
-
-  // Hash children recursively
-  const childHashes = sortedChildren.map((child) => hashNodeDeep(child, options, depth + 1));
-
-  // Combine shallow hash with child hashes
-  const combined = `${shallowHash}|c:[${childHashes.join(",")}]`;
-  return hashSync(combined);
+  return {
+    flat,
+    fingerprint: hashSync(`${rootRes.fullDeep}|a:${aspectKey}`),
+    layoutFingerprint: hashSync(`${rootRes.layoutDeep}|a:${aspectKey}`),
+  };
 }
 
 // =============================================================================
@@ -389,37 +593,55 @@ export function nodeSimilarity(a: UINode, b: UINode): number {
   weights += 1;
 
   // Handler event match (same set of event types → likely same component)
-  const aEvents = a.handlers?.map((h) => h.event).sort().join(",") ?? "";
-  const bEvents = b.handlers?.map((h) => h.event).sort().join(",") ?? "";
-  if (aEvents && bEvents && aEvents === bEvents) {
-    score += 1;
-  }
-  if (aEvents || bEvents) {
+  const aHandlers = a.handlers;
+  const bHandlers = b.handlers;
+  const aHasHandlers = aHandlers !== undefined && aHandlers.length > 0;
+  const bHasHandlers = bHandlers !== undefined && bHandlers.length > 0;
+  if (aHasHandlers || bHasHandlers) {
     weights += 1;
+    if (aHasHandlers && bHasHandlers && aHandlers.length === bHandlers.length) {
+      if (aHandlers.length === 1) {
+        if (aHandlers[0].event === bHandlers[0].event) {
+          score += 1;
+        }
+      } else {
+        const aEvents = aHandlers.map((h) => h.event).sort().join(",");
+        const bEvents = bHandlers.map((h) => h.event).sort().join(",");
+        if (aEvents === bEvents) {
+          score += 1;
+        }
+      }
+    }
   }
 
   // State key overlap (shared state keys → likely related components)
-  const aStateKeys = new Set(a.state?.map((s) => s.key) ?? []);
-  const bStateKeys = new Set(b.state?.map((s) => s.key) ?? []);
-  if (aStateKeys.size > 0 && bStateKeys.size > 0) {
+  const aState = a.state;
+  const bState = b.state;
+  if (aState && aState.length > 0 && bState && bState.length > 0) {
+    const aStateKeys = new Set<string>();
+    for (let i = 0; i < aState.length; i++) aStateKeys.add(aState[i].key);
+    const bStateKeys = new Set<string>();
+    for (let i = 0; i < bState.length; i++) bStateKeys.add(bState[i].key);
     let overlap = 0;
     for (const k of aStateKeys) {
       if (bStateKeys.has(k)) overlap++;
     }
-    const union = new Set([...aStateKeys, ...bStateKeys]).size;
+    const union = aStateKeys.size + bStateKeys.size - overlap;
     score += union > 0 ? overlap / union : 0;
     weights += 1;
   }
 
   // Style intent token overlap
-  const aTokens = new Set(a.style?.tokens ?? []);
-  const bTokens = new Set(b.style?.tokens ?? []);
-  if (aTokens.size > 0 && bTokens.size > 0) {
+  const aStyleTokens = a.style?.tokens;
+  const bStyleTokens = b.style?.tokens;
+  if (aStyleTokens && aStyleTokens.length > 0 && bStyleTokens && bStyleTokens.length > 0) {
+    const aTokens = new Set(aStyleTokens);
+    const bTokens = new Set(bStyleTokens);
     let overlap = 0;
     for (const t of aTokens) {
       if (bTokens.has(t)) overlap++;
     }
-    const union = new Set([...aTokens, ...bTokens]).size;
+    const union = aTokens.size + bTokens.size - overlap;
     score += union > 0 ? overlap / union : 0;
     weights += 1;
   }

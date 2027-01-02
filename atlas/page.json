@@ -20,41 +20,68 @@
       "importedBy": [],
       "importedByTests": [],
       "kind": "part",
+      "name": "site",
+      "partLabel": "the site"
+    },
+    {
+      "doors": 2,
+      "importedBy": [],
+      "importedByTests": [],
+      "kind": "part",
       "name": "tests",
       "partLabel": "tests"
     }
   ],
   "changes": {
     "fileCounts": {
-      "added": 0,
+      "added": 4,
       "assigned": 0,
-      "changed": 6,
+      "changed": 11,
       "moved": 0,
-      "parts": 3,
+      "parts": 5,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "door",
+        "sentence": "CI now also runs site/astro.config.mjs, site/check-site.mjs, site/src/ and 1 more.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "site/astro.config.mjs",
+          "site/check-site.mjs",
+          "site/src/",
+          "tests/perf-and-diff-regression.test.ts"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "Release now also runs tests/perf-and-diff-regression.test.ts.",
+        "subjects": [
+          ".github/workflows/release.yml",
+          "tests/perf-and-diff-regression.test.ts"
+        ]
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-12-08; 6 files changed content.",
+        "sentence": "4 files added and 11 changed content, across 5 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "e27c103963c18ffd29f51059225af0a7e91730ed",
-      "generatedAt": "2026-12-08T06:34:43.872Z"
+      "commit": "a94c868efa837a8cb32f8e0478a4952628f7879e",
+      "generatedAt": "2026-12-09T00:32:36.897Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
   "changesTogether": [],
   "changesTogetherNote": [
     "Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "a94c868efa837a8cb32f8e0478a4952628f7879e",
+  "commit": "aeb657f0a61f8476e1cebffd51f6ab120a2ce205",
   "defaultBranch": "main",
-  "derived": "6 parts, mostly TypeScript (47 files), CSS (2), JavaScript (2) and Astro (1). Work enters through 5 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People import @mcptoolshop/websketch-ir.",
+  "derived": "6 parts, mostly TypeScript (49 files), JavaScript (3), Astro (2) and CSS (2). Work enters through 5 doors; the busiest is CI, which reaches 3 parts. It publishes a package to npm, chosen by the tag. It deploys a site to GitHub Pages.",
   "doors": [
     {
       "builds": [
@@ -70,6 +97,11 @@
       "pushes": false,
       "reach": [
         {
+          "boundary": "site",
+          "depth": 0,
+          "files": 8
+        },
+        {
           "boundary": "src",
           "depth": 0,
           "files": 12
@@ -77,10 +109,13 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 32
+          "files": 33
         }
       ],
       "runs": [
+        "site/check-site.mjs",
+        "site/astro.config.mjs",
+        "site/src/",
         "tests/codegen.test.ts",
         "tests/compat.test.ts",
         "tests/diff.test.ts",
@@ -98,6 +133,7 @@
         "tests/markdown-render.test.ts",
         "tests/new-features.test.ts",
         "tests/pattern.test.ts",
+        "tests/perf-and-diff-regression.test.ts",
         "tests/query.test.ts",
         "tests/render.test.ts",
         "tests/smoke.test.ts",
@@ -111,8 +147,8 @@
         "tests/validation.test.ts",
         "tests/version.test.ts"
       ],
-      "runsCount": 29,
-      "runsMore": 26,
+      "runsCount": 33,
+      "runsMore": 30,
       "sends": [
         "uploads coverage to Codecov",
         "scans for secrets with TruffleHog"
@@ -145,7 +181,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 32
+          "files": 33
         }
       ],
       "runs": [
@@ -166,6 +202,7 @@
         "tests/markdown-render.test.ts",
         "tests/new-features.test.ts",
         "tests/pattern.test.ts",
+        "tests/perf-and-diff-regression.test.ts",
         "tests/query.test.ts",
         "tests/render.test.ts",
         "tests/smoke.test.ts",
@@ -179,10 +216,10 @@
         "tests/validation.test.ts",
         "tests/version.test.ts"
       ],
-      "runsCount": 29,
-      "runsMore": 26,
+      "runsCount": 30,
+      "runsMore": 27,
       "sends": [
-        "publishes to npm",
+        "publishes a package to npm, chosen by the tag",
         "creates a GitHub release"
       ],
       "stages": [],
@@ -204,7 +241,7 @@
         {
           "boundary": "site",
           "depth": 0,
-          "files": 5
+          "files": 7
         }
       ],
       "runs": [
@@ -273,7 +310,8 @@
       "runsMore": 1,
       "sends": [],
       "stages": [],
-      "triggers": []
+      "triggers": [],
+      "unpublished": true
     }
   ],
   "duplicates": [],
@@ -288,7 +326,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-09T00:32:36.897Z",
+  "generatedAt": "2027-01-02T01:19:44.935Z",
   "limits": [
     "1 read goes to a path its caller passes, not to this repository.",
     "Statistics confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions."
@@ -324,9 +362,9 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 34,
+  "testFiles": 35,
   "testedBy": {
-    "src": 32
+    "src": 33
   },
   "testedCodeParts": 1,
   "unnamedWrites": 0,

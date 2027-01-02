@@ -14,9 +14,8 @@ import type { BBox01, UINode, WebSketchCapture } from "./grammar.js";
 import {
   bboxSimilarity,
   nodeSimilarity,
-  hashNodeShallow,
-  fingerprintCapture,
   fingerprintLayout,
+  analyzeCaptureTree,
 } from "./hash.js";
 
 // =============================================================================
@@ -161,39 +160,8 @@ export interface PreparedCapture {
   capture: WebSketchCapture;
   flat: FlatNode[];
   fingerprint: string;
-}
-
-/**
- * Flatten a node tree into a list with path information.
- */
-function flattenTree(node: UINode, depth: number = 0, path: string = ""): FlatNode[] {
-  const currentPath = path ? `${path}/${node.role}` : node.role;
-  const hash = hashNodeShallow(node);
-
-  const result: FlatNode[] = [{ node, depth, path: currentPath, hash }];
-
-  if (node.children) {
-    for (let i = 0; i < node.children.length; i++) {
-      const child = node.children[i];
-      const childPath = `${currentPath}[${i}]`;
-      result.push(...flattenTree(child, depth + 1, childPath));
-    }
-  }
-
-  return result;
-}
-
-/**
- * Count total nodes in a tree.
- */
-function countNodes(node: UINode): number {
-  let count = 1;
-  if (node.children) {
-    for (const child of node.children) {
-      count += countNodes(child);
-    }
-  }
-  return count;
+  /** Pre-computed layout-only fingerprint (populated by `prepareDiff()`). */
+  layoutFingerprint?: string;
 }
 
 // =============================================================================
@@ -314,8 +282,35 @@ function findMatchesBucketed(
 }
 
 /**
+ * Build an exact-twin lookup key for O(N) pre-matching of unchanged nodes.
+ * Returns `undefined` when bbox contains non-finite coordinates so those nodes
+ * fall through to the pairwise matcher.
+ */
+function exactMatchKey(flat: FlatNode): string | undefined {
+  const n = flat.node;
+  const b = n.bbox;
+  if (
+    !Number.isFinite(b[0]) ||
+    !Number.isFinite(b[1]) ||
+    !Number.isFinite(b[2]) ||
+    !Number.isFinite(b[3])
+  ) {
+    return undefined;
+  }
+  const childCount = n.children ? n.children.length : 0;
+  const textHash = n.text?.hash ?? "";
+  const styleTokens =
+    n.style?.tokens && n.style.tokens.length > 0
+      ? [...n.style.tokens].sort().join(",")
+      : "";
+  return `${flat.hash}|${b[0]},${b[1]},${b[2]},${b[3]}|${childCount}|${textHash}|${styleTokens}`;
+}
+
+/**
  * Find best matches between two sets of nodes.
- * Uses a greedy algorithm: repeatedly match the highest-similarity pair.
+ * Performs an O(N) exact-hash pre-match pass first so identical or largely
+ * unchanged captures avoid quadratic pairwise scoring, then runs greedy
+ * highest-similarity matching on only the remaining unmatched nodes.
  */
 function findMatches(
   nodesA: FlatNode[],
@@ -327,35 +322,95 @@ function findMatches(
   unmatchedB: FlatNode[];
   budgetExhausted: boolean;
 } {
-  // Always-on performance guard against O(n²) blowup on very large trees.
-  // This is the real safety floor (independent of the opt-in `maxDiffNodes`
-  // truncation, which defaults to Infinity): once either side exceeds 2000
-  // nodes we switch to role-bucketed matching to shrink the search space.
-  // Note the bucketed path cannot detect `role_changed` (it matches within a
-  // single role) and is itself capped by BUCKET_CANDIDATE_BUDGET — see
-  // findMatchesBucketed.
-  const MATCH_THRESHOLD = 2000;
-  if (nodesA.length > MATCH_THRESHOLD || nodesB.length > MATCH_THRESHOLD) {
-    return findMatchesBucketed(nodesA, nodesB, options);
+  // Phase 1: O(N) exact-twin pre-match using precomputed shallow hashes.
+  const bBuckets = new Map<string, { indices: number[]; cursor: number }>();
+  for (let j = 0; j < nodesB.length; j++) {
+    const key = exactMatchKey(nodesB[j]);
+    if (key === undefined) continue;
+    let bucket = bBuckets.get(key);
+    if (!bucket) {
+      bucket = { indices: [j], cursor: 0 };
+      bBuckets.set(key, bucket);
+    } else {
+      bucket.indices.push(j);
+    }
   }
 
   const matches: Match[] = [];
+  const matchedA = new Uint8Array(nodesA.length);
+  const matchedB = new Uint8Array(nodesB.length);
+  const simCache = new Map<string, number>();
+
+  for (let i = 0; i < nodesA.length; i++) {
+    const key = exactMatchKey(nodesA[i]);
+    if (key === undefined) continue;
+    const bucket = bBuckets.get(key);
+    if (!bucket || bucket.cursor >= bucket.indices.length) continue;
+
+    const j = bucket.indices[bucket.cursor];
+    let sim = simCache.get(key);
+    if (sim === undefined) {
+      sim = nodeSimilarity(nodesA[i].node, nodesB[j].node);
+      simCache.set(key, sim);
+    }
+
+    if (sim >= options.matchThreshold) {
+      bucket.cursor++;
+      matchedA[i] = 1;
+      matchedB[j] = 1;
+      matches.push({ nodeA: nodesA[i], nodeB: nodesB[j], similarity: sim });
+    }
+  }
+
+  if (matches.length === nodesA.length && matches.length === nodesB.length) {
+    return { matches, unmatchedA: [], unmatchedB: [], budgetExhausted: false };
+  }
+
+  const remA: FlatNode[] = [];
+  for (let i = 0; i < nodesA.length; i++) {
+    if (!matchedA[i]) remA.push(nodesA[i]);
+  }
+  const remB: FlatNode[] = [];
+  for (let j = 0; j < nodesB.length; j++) {
+    if (!matchedB[j]) remB.push(nodesB[j]);
+  }
+
+  if (remA.length === 0 || remB.length === 0) {
+    return { matches, unmatchedA: remA, unmatchedB: remB, budgetExhausted: false };
+  }
+
+  // Phase 2: Match remaining changed/unmatched nodes.
+  // Always-on performance guard against O(n²) blowup on very large trees.
+  const MATCH_THRESHOLD = 2000;
+  if (remA.length > MATCH_THRESHOLD || remB.length > MATCH_THRESHOLD) {
+    const remResult = findMatchesBucketed(remA, remB, options);
+    for (let k = 0; k < remResult.matches.length; k++) {
+      matches.push(remResult.matches[k]);
+    }
+    return {
+      matches,
+      unmatchedA: remResult.unmatchedA,
+      unmatchedB: remResult.unmatchedB,
+      budgetExhausted: remResult.budgetExhausted,
+    };
+  }
+
   const usedA = new Set<number>();
   const usedB = new Set<number>();
 
   // Build similarity matrix (only compute for plausible pairs)
   const candidates: { i: number; j: number; sim: number }[] = [];
 
-  for (let i = 0; i < nodesA.length; i++) {
-    for (let j = 0; j < nodesB.length; j++) {
+  for (let i = 0; i < remA.length; i++) {
+    for (let j = 0; j < remB.length; j++) {
       // Quick filter: same role is a strong signal
-      if (nodesA[i].node.role !== nodesB[j].node.role) {
+      if (remA[i].node.role !== remB[j].node.role) {
         // Different roles rarely match well
-        const bboxSim = bboxSimilarity(nodesA[i].node.bbox, nodesB[j].node.bbox);
+        const bboxSim = bboxSimilarity(remA[i].node.bbox, remB[j].node.bbox);
         if (bboxSim < 0.3) continue; // Skip if bboxes don't overlap much
       }
 
-      const sim = nodeSimilarity(nodesA[i].node, nodesB[j].node);
+      const sim = nodeSimilarity(remA[i].node, remB[j].node);
       if (sim >= options.matchThreshold) {
         candidates.push({ i, j, sim });
       }
@@ -370,8 +425,8 @@ function findMatches(
     if (usedA.has(i) || usedB.has(j)) continue;
 
     matches.push({
-      nodeA: nodesA[i],
-      nodeB: nodesB[j],
+      nodeA: remA[i],
+      nodeB: remB[j],
       similarity: sim,
     });
     usedA.add(i);
@@ -379,8 +434,8 @@ function findMatches(
   }
 
   // Collect unmatched
-  const unmatchedA = nodesA.filter((_, i) => !usedA.has(i));
-  const unmatchedB = nodesB.filter((_, j) => !usedB.has(j));
+  const unmatchedA = remA.filter((_, i) => !usedA.has(i));
+  const unmatchedB = remB.filter((_, j) => !usedB.has(j));
 
   // The non-bucketed path examines every plausible pair, so it never hits a
   // candidate budget — always report budgetExhausted: false.
@@ -538,10 +593,12 @@ function bboxArea(bbox: BBox01): number {
  * the flatten + fingerprint work is done only once.
  */
 export function prepareDiff(capture: WebSketchCapture): PreparedCapture {
+  const { flat, fingerprint, layoutFingerprint } = analyzeCaptureTree(capture);
   return {
     capture,
-    flat: flattenTree(capture.root),
-    fingerprint: fingerprintCapture(capture),
+    flat,
+    fingerprint,
+    layoutFingerprint,
   };
 }
 
@@ -574,12 +631,44 @@ export function diff(
 ): DiffResult {
   const opts = { ...DEFAULT_OPTIONS, ...options };
 
-  const rawA = isPrepared(captureA) ? captureA.capture : captureA;
-  const rawB = isPrepared(captureB) ? captureB.capture : captureB;
+  let rawA: WebSketchCapture;
+  let allFlatA: FlatNode[];
+  let fpA: string;
+  let layoutFpA: string;
+  if (isPrepared(captureA)) {
+    rawA = captureA.capture;
+    allFlatA = captureA.flat;
+    fpA = captureA.fingerprint;
+    layoutFpA = captureA.layoutFingerprint ?? fingerprintLayout(rawA);
+  } else {
+    const analyzedA = analyzeCaptureTree(captureA);
+    rawA = captureA;
+    allFlatA = analyzedA.flat;
+    fpA = analyzedA.fingerprint;
+    layoutFpA = analyzedA.layoutFingerprint;
+  }
 
-  // Flatten both trees (skip if already prepared)
-  let flatA = isPrepared(captureA) ? [...captureA.flat] : flattenTree(rawA.root);
-  let flatB = isPrepared(captureB) ? [...captureB.flat] : flattenTree(rawB.root);
+  let rawB: WebSketchCapture;
+  let allFlatB: FlatNode[];
+  let fpB: string;
+  let layoutFpB: string;
+  if (isPrepared(captureB)) {
+    rawB = captureB.capture;
+    allFlatB = captureB.flat;
+    fpB = captureB.fingerprint;
+    layoutFpB = captureB.layoutFingerprint ?? fingerprintLayout(rawB);
+  } else {
+    const analyzedB = analyzeCaptureTree(captureB);
+    rawB = captureB;
+    allFlatB = analyzedB.flat;
+    fpB = analyzedB.fingerprint;
+    layoutFpB = analyzedB.layoutFingerprint;
+  }
+
+  const nodeCountA = allFlatA.length;
+  const nodeCountB = allFlatB.length;
+  let flatA = allFlatA;
+  let flatB = allFlatB;
 
   // Check for truncation
   let truncation: DiffTruncation | undefined;
@@ -670,8 +759,6 @@ export function diff(
 
   // Summary
   const identical = changes.length === 0;
-  const nodeCountA = countNodes(rawA.root);
-  const nodeCountB = countNodes(rawB.root);
 
   // Metadata comparison
   const metadata = {
@@ -682,16 +769,12 @@ export function diff(
     compilerVersionMatch: rawA.compiler.version === rawB.compiler.version,
   };
 
-  // Reuse pre-computed fingerprints when available
-  const fpA = isPrepared(captureA) ? captureA.fingerprint : fingerprintCapture(rawA);
-  const fpB = isPrepared(captureB) ? captureB.fingerprint : fingerprintCapture(rawB);
-
   return {
     summary: {
       counts,
       identical,
       fingerprintsMatch: fpA === fpB,
-      layoutFingerprintsMatch: fingerprintLayout(rawA) === fingerprintLayout(rawB),
+      layoutFingerprintsMatch: layoutFpA === layoutFpB,
       nodeCountA,
       nodeCountB,
     },
@@ -837,7 +920,11 @@ export function formatDiffForLLM(result: DiffResult): string {
 
   // Note truncation if applicable
   if (result.truncation) {
-    summary += ` (truncated at ${result.truncation.limit} nodes)`;
+    if (result.truncation.matchBudgetExhausted && !Number.isFinite(result.truncation.limit)) {
+      summary += " (truncated: match candidate budget exhausted)";
+    } else {
+      summary += ` (truncated at ${result.truncation.limit} nodes)`;
+    }
   }
 
   return summary;
