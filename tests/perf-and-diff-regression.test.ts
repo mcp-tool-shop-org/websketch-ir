@@ -143,7 +143,7 @@ describe("nodeSimilarity optional-field fast paths", () => {
         { key: "user", access: "read" },
         { key: "theme", access: "read" },
       ],
-      style: { tokens: ["elevated", "accent"] },
+      style: { tokens: ["elevated", "primary"] },
     });
     const richB = makeNode("CARD", [0, 0, 0.5, 0.5] as const, {
       state: [
@@ -205,7 +205,7 @@ describe("single-pass analyzeCaptureTree and prepareDiff layoutFingerprint", () 
       children.push(
         makeNode("CARD", [(i % 50) * 0.02, Math.floor(i / 50) * 0.02, 0.015, 0.015] as const, {
           semantic: `cell_${i}`,
-          style: { tokens: ["accent"] },
+          style: { tokens: ["primary"] },
         })
       );
     }

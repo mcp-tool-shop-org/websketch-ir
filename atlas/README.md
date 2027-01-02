@@ -1,28 +1,34 @@
 # websketch-ir: how it works
 
-Mapped at 2027-01-02 from commit 49d19f0 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit 088eaf4 by Atlas 1.28.0.
 
 ## What this is
 
-6 parts, mostly TypeScript (50 files), JavaScript (3), Astro (2) and CSS (2). Work enters through 5 doors; the busiest is CI, which reaches 3 parts. It publishes a package to npm, chosen by the tag. It deploys a site to GitHub Pages.
+6 parts, mostly TypeScript (51 files), JavaScript (3), Astro (2) and CSS (2). Work enters through 5 doors; the busiest is CI, which reaches 3 parts. It publishes a package to npm, chosen by the tag. It deploys a site to GitHub Pages.
 
-## What changed since 2027-01-02 (aeb657f)
+## What changed since 2027-01-02 (49d19f0)
 
-- CI now also runs tests/wave-i-hardening.test.ts.
-- Release now also runs tests/wave-i-hardening.test.ts.
-- 1 file added and 9 changed content, across 2 parts.
+- CI now also runs tests/wave-g8-remediation.test.ts.
+- CI now also checks tests/.
+- Release now also runs tests/wave-g8-remediation.test.ts.
+- And 1 more change to a door.
+- .github/workflows/ci.yml is now read by tests/wave-g8-remediation.test.ts.
+- .github/workflows/pages.yml is now read by tests/wave-g8-remediation.test.ts.
+- package.json is now also read by tests/wave-g8-remediation.test.ts.
+- And 5 more new writers and readers of places.
+- 2 files added and 17 changed content, across 5 parts.
 
 ## What comes in
 
-1. **CI.** On a pull request to main; on a push to main touching 7 paths; or by hand. Runs site/check-site.mjs, site/astro.config.mjs, site/src/ and 31 more; builds src/.
-2. **Release.** When a tag matching `v*` is pushed; or by hand. Runs tests/codegen.test.ts, tests/compat.test.ts, tests/diff.test.ts and 28 more; builds src/.
+1. **CI.** On a pull request to main; on a push to main touching 7 paths; or by hand. Runs site/check-site.mjs, site/astro.config.mjs, site/src/ and 32 more; builds src/; checks tests/.
+2. **Release.** When a tag matching `v*` is pushed; or by hand. Runs tests/codegen.test.ts, tests/compat.test.ts, tests/diff.test.ts and 29 more; builds src/; checks tests/.
 3. **Deploy site to GitHub Pages.** On a pull request to main touching 2 paths; on a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 4. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`37 2 * * 6`), Saturday at 02:37 UTC; or by hand. Runs no file this map can see.
 5. **@mcptoolshop/websketch-ir** (the package's entry, not published from here). Loads src/index.ts, src/codegen/index.ts, src/errors.ts and 1 more.
 
 ## What happens through CI
 
-1. The workflow runs site/check-site.mjs, site/astro.config.mjs and site/src/ in the site and 31 files in tests; it builds src/ in src.
+1. The workflow runs site/check-site.mjs, site/astro.config.mjs and site/src/ in the site and 32 files in tests; it builds src/ in src; it checks tests/ in tests.
 2. It uploads coverage to Codecov.
 3. It scans for secrets with TruffleHog.
 
@@ -32,7 +38,7 @@ CI writes nothing this map can see.
 
 ## The other doors
 
-**Release** runs tests/codegen.test.ts, tests/compat.test.ts, tests/diff.test.ts and 28 more, builds src/, publishes a package to npm, chosen by the tag, and creates a GitHub release.
+**Release** runs tests/codegen.test.ts, tests/compat.test.ts, tests/diff.test.ts and 29 more, builds src/, checks tests/, publishes a package to npm, chosen by the tag, and creates a GitHub release.
 
 **Deploy site to GitHub Pages** runs site/astro.config.mjs and site/src/, and deploys the site on a push to main or by hand.
 

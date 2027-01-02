@@ -1,12 +1,13 @@
-import type { SiteConfig } from '@mcptoolshop/site-theme';
+import type { DefaultSiteConfig } from '@mcptoolshop/site-theme';
 
-export const config: SiteConfig = {
+export const config: DefaultSiteConfig = {
   title: '@mcptoolshop/websketch-ir',
   description: 'Grammar-based intermediate representation for capturing web page UI as semantic primitives.',
   logoBadge: 'WS',
   brandName: 'WebSketch IR',
   repoUrl: 'https://github.com/mcp-tool-shop-org/websketch-ir',
-  npmUrl: 'https://www.npmjs.com/package/@mcptoolshop/websketch-ir',
+  packageUrl: 'https://www.npmjs.com/package/@mcptoolshop/websketch-ir',
+  packageLabel: 'npm',
   footerText: 'MIT Licensed — built by <a href="https://github.com/mcp-tool-shop-org" style="color:var(--color-muted);text-decoration:underline">mcp-tool-shop-org</a>',
 
   hero: {
@@ -59,7 +60,7 @@ const llmView = renderForLLM(capture);    // URL + viewport + legend` },
 
 const result = diff(captureA, captureB);
 console.log(formatDiff(result));
-// { added: 2, removed: 1, moved: 0, resized: 3 }
+// Human-readable diff report (raw counts live in result.summary.counts)
 
 const fp = fingerprintCapture(capture);` },
       ],
@@ -84,14 +85,14 @@ const fp = fingerprintCapture(capture);` },
       title: 'API Reference',
       subtitle: 'Core exports from @mcptoolshop/websketch-ir.',
       apis: [
-        { signature: 'parseCapture(json: string): WebSketchCapture', description: 'Parse and validate a JSON capture string. Throws WebSketchException on error.' },
-        { signature: 'renderAscii(capture, width?, height?): string', description: 'Render a capture as an 80x24 ASCII wireframe with box-drawing borders.' },
+        { signature: 'parseCapture(json: string, limits?): WebSketchCapture', description: 'Parse and validate a JSON capture string. Throws WebSketchException on error.' },
+        { signature: 'renderAscii(capture, options?): string', description: 'Render a capture as an 80x24 ASCII wireframe with box-drawing borders.' },
         { signature: 'renderForLLM(capture): string', description: 'LLM-optimized view with URL + viewport header and legend footer.' },
         { signature: 'diff(a, b, options?): DiffResult', description: 'Structural diff between two captures. Matches by geometry + role + semantics.' },
         { signature: 'formatDiff(result): string', description: 'Human-readable diff report with change counts and top changes.' },
-        { signature: 'fingerprintCapture(capture): string', description: 'Full structural fingerprint — roles + geometry + text + viewport aspect.' },
-        { signature: 'fingerprintLayout(capture): string', description: 'Layout-only fingerprint that ignores text content changes.' },
-        { signature: 'validateCapture(input): ValidationResult', description: 'Validate a capture object against the schema without throwing.' },
+        { signature: 'fingerprintCapture(capture, options?): string', description: 'Full structural fingerprint — roles + geometry + text + viewport aspect.' },
+        { signature: 'fingerprintLayout(capture, options?): string', description: 'Layout-only fingerprint that ignores text content changes.' },
+        { signature: 'validateCapture(input, limits?): WebSketchValidationIssue[]', description: 'Validate a capture object against the schema without throwing.' },
       ],
     },
   ],

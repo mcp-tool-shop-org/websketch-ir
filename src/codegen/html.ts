@@ -172,29 +172,56 @@ function nodeAttrs(node: UINode, options: Required<EmitHTMLOptions>): Record<str
     attrs["disabled"] = "disabled";
   }
 
-  // Role-specific attributes
+  // Role-specific attributes & WCAG 2.2 accessibility metadata
+  const hasChildren = Boolean(node.children && node.children.length > 0);
   switch (node.role) {
     case "LINK":
       attrs["href"] = "#";
+      if (hasChildren) {
+        attrs["aria-label"] = node.semantic ?? "Link";
+      }
+      break;
+    case "BUTTON":
+      attrs["type"] = "button";
+      if (hasChildren) {
+        attrs["aria-label"] = node.semantic ?? "Button";
+      }
       break;
     case "CHECKBOX":
       attrs["type"] = "checkbox";
+      attrs["aria-label"] = node.semantic ?? "Checkbox";
       if (node.semantic) attrs["name"] = node.semantic;
       break;
     case "RADIO":
       attrs["type"] = "radio";
+      attrs["aria-label"] = node.semantic ?? "Radio option";
       if (node.semantic) attrs["name"] = node.semantic;
       break;
     case "INPUT":
       attrs["type"] = "text";
+      attrs["aria-label"] = node.semantic ?? "Text input";
       if (node.semantic) attrs["placeholder"] = node.semantic;
       break;
     case "IMAGE":
-      attrs["alt"] = node.semantic ?? node.role;
+      attrs["alt"] = node.semantic ?? "";
       attrs["src"] = "";
       break;
     case "MODAL":
       attrs["open"] = "open";
+      attrs["aria-label"] = node.semantic ?? "Dialog";
+      break;
+    case "TOAST":
+      attrs["role"] = "status";
+      attrs["aria-live"] = "polite";
+      break;
+    case "NAV":
+      attrs["aria-label"] = node.semantic ?? "Navigation";
+      break;
+    case "PAGINATION":
+      attrs["aria-label"] = node.semantic ?? "Pagination";
+      break;
+    case "TABLE":
+      attrs["aria-label"] = node.semantic ?? "Data table";
       break;
   }
 
@@ -207,8 +234,12 @@ function nodeAttrs(node: UINode, options: Required<EmitHTMLOptions>): Record<str
     for (const h of sorted) {
       const suffix = h.target ? `${h.intent}:${h.target}` : h.intent;
       const key = `data-wsk-on-${h.event}`;
-      if (!eventMap.has(key)) eventMap.set(key, []);
-      eventMap.get(key)!.push(suffix);
+      let list = eventMap.get(key);
+      if (!list) {
+        list = [];
+        eventMap.set(key, list);
+      }
+      list.push(suffix);
     }
     for (const [key, values] of eventMap) {
       attrs[key] = values.join("; ");
@@ -324,29 +355,52 @@ function renderNode(
 
       // Render children
       const children = node.children ?? [];
-      for (const child of children) {
-        if (node.role === "LIST") {
-          // Wrap list children in <li>
-          const childHTML = renderNode(child, depth + 2, options, ancestors);
-          if (childHTML) {
-            lines.push(`${options.indent.repeat(depth + 1)}<li>`);
-            lines.push(childHTML);
-            lines.push(`${options.indent.repeat(depth + 1)}</li>`);
+      if (node.role === "TABLE") {
+        const headerChildren = children.filter((c) => c.role === "HEADER");
+        const bodyChildren = children.filter((c) => c.role !== "HEADER");
+        if (headerChildren.length > 0) {
+          lines.push(`${options.indent.repeat(depth + 1)}<thead>`);
+          for (const child of headerChildren) {
+            const childHTML = renderNode(child, depth + 4, options, ancestors);
+            if (childHTML) {
+              lines.push(`${options.indent.repeat(depth + 2)}<tr>`);
+              lines.push(`${options.indent.repeat(depth + 3)}<th scope="col">`);
+              lines.push(childHTML);
+              lines.push(`${options.indent.repeat(depth + 3)}</th>`);
+              lines.push(`${options.indent.repeat(depth + 2)}</tr>`);
+            }
           }
-        } else if (node.role === "TABLE") {
-          // Wrap table children in <tr><td>
-          const childHTML = renderNode(child, depth + 3, options, ancestors);
-          if (childHTML) {
-            lines.push(`${options.indent.repeat(depth + 1)}<tr>`);
-            lines.push(`${options.indent.repeat(depth + 2)}<td>`);
-            lines.push(childHTML);
-            lines.push(`${options.indent.repeat(depth + 2)}</td>`);
-            lines.push(`${options.indent.repeat(depth + 1)}</tr>`);
+          lines.push(`${options.indent.repeat(depth + 1)}</thead>`);
+        }
+        if (bodyChildren.length > 0) {
+          lines.push(`${options.indent.repeat(depth + 1)}<tbody>`);
+          for (const child of bodyChildren) {
+            const childHTML = renderNode(child, depth + 4, options, ancestors);
+            if (childHTML) {
+              lines.push(`${options.indent.repeat(depth + 2)}<tr>`);
+              lines.push(`${options.indent.repeat(depth + 3)}<td>`);
+              lines.push(childHTML);
+              lines.push(`${options.indent.repeat(depth + 3)}</td>`);
+              lines.push(`${options.indent.repeat(depth + 2)}</tr>`);
+            }
           }
-        } else {
-          const childHTML = renderNode(child, depth + 1, options, ancestors);
-          if (childHTML) {
-            lines.push(childHTML);
+          lines.push(`${options.indent.repeat(depth + 1)}</tbody>`);
+        }
+      } else {
+        for (const child of children) {
+          if (node.role === "LIST") {
+            // Wrap list children in <li>
+            const childHTML = renderNode(child, depth + 2, options, ancestors);
+            if (childHTML) {
+              lines.push(`${options.indent.repeat(depth + 1)}<li>`);
+              lines.push(childHTML);
+              lines.push(`${options.indent.repeat(depth + 1)}</li>`);
+            }
+          } else {
+            const childHTML = renderNode(child, depth + 1, options, ancestors);
+            if (childHTML) {
+              lines.push(childHTML);
+            }
           }
         }
       }
@@ -402,12 +456,15 @@ export function emitHTML(
     return body;
   }
 
+  const capW = escapeAttr(String(Math.max(0, Math.floor(Number(capture.viewport.w_px) || 0))));
+  const capH = escapeAttr(String(Math.max(0, Math.floor(Number(capture.viewport.h_px) || 0))));
+
   return [
     "<!DOCTYPE html>",
     `<html lang="en">`,
     `${opts.indent}<head>`,
     `${opts.indent}${opts.indent}<meta charset="utf-8" />`,
-    `${opts.indent}${opts.indent}<meta name="viewport" content="width=${escapeAttr(String(Math.max(0, Math.floor(Number(capture.viewport.w_px) || 0))))}, height=${escapeAttr(String(Math.max(0, Math.floor(Number(capture.viewport.h_px) || 0))))}" />`,
+    `${opts.indent}${opts.indent}<meta name="viewport" content="width=device-width, initial-scale=1" data-wsk-capture-viewport="width=${capW}, height=${capH}" />`,
     `${opts.indent}${opts.indent}<title>${escapeHTML(capture.url)}</title>`,
     `${opts.indent}</head>`,
     `${opts.indent}<body>`,

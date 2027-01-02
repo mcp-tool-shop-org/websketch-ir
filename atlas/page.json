@@ -34,40 +34,82 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 1,
+      "added": 2,
       "assigned": 0,
-      "changed": 9,
+      "changed": 17,
       "moved": 0,
-      "parts": 2,
+      "parts": 5,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "door",
-        "sentence": "CI now also runs tests/wave-i-hardening.test.ts.",
+        "sentence": "CI now also runs tests/wave-g8-remediation.test.ts.",
         "subjects": [
           ".github/workflows/ci.yml",
-          "tests/wave-i-hardening.test.ts"
+          "tests/wave-g8-remediation.test.ts"
         ]
       },
       {
         "kind": "door",
-        "sentence": "Release now also runs tests/wave-i-hardening.test.ts.",
+        "sentence": "CI now also checks tests/.",
         "subjects": [
-          ".github/workflows/release.yml",
-          "tests/wave-i-hardening.test.ts"
+          ".github/workflows/ci.yml",
+          "tests/"
         ]
       },
       {
+        "kind": "door",
+        "sentence": "Release now also runs tests/wave-g8-remediation.test.ts.",
+        "subjects": [
+          ".github/workflows/release.yml",
+          "tests/wave-g8-remediation.test.ts"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "And 1 more change to a door.",
+        "subjects": []
+      },
+      {
+        "kind": "landing",
+        "sentence": ".github/workflows/ci.yml is now read by tests/wave-g8-remediation.test.ts.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "tests/wave-g8-remediation.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": ".github/workflows/pages.yml is now read by tests/wave-g8-remediation.test.ts.",
+        "subjects": [
+          ".github/workflows/pages.yml",
+          "tests/wave-g8-remediation.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "package.json is now also read by tests/wave-g8-remediation.test.ts.",
+        "subjects": [
+          "package.json",
+          "tests/wave-g8-remediation.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "And 5 more new writers and readers of places.",
+        "subjects": []
+      },
+      {
         "kind": "counts",
-        "sentence": "1 file added and 9 changed content, across 2 parts.",
+        "sentence": "2 files added and 17 changed content, across 5 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "aeb657f0a61f8476e1cebffd51f6ab120a2ce205",
-      "generatedAt": "2027-01-02T01:19:44.935Z"
+      "commit": "49d19f0e7035295777ca1f45c7e35af29b539289",
+      "generatedAt": "2027-01-02T04:03:07.321Z"
     },
     "unchanged": false
   },
@@ -76,16 +118,18 @@
     "Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "49d19f0e7035295777ca1f45c7e35af29b539289",
+  "commit": "088eaf4a3daba23ad41901f7a930e9365b1887e7",
   "defaultBranch": "main",
-  "derived": "6 parts, mostly TypeScript (50 files), JavaScript (3), Astro (2) and CSS (2). Work enters through 5 doors; the busiest is CI, which reaches 3 parts. It publishes a package to npm, chosen by the tag. It deploys a site to GitHub Pages.",
+  "derived": "6 parts, mostly TypeScript (51 files), JavaScript (3), Astro (2) and CSS (2). Work enters through 5 doors; the busiest is CI, which reaches 3 parts. It publishes a package to npm, chosen by the tag. It deploys a site to GitHub Pages.",
   "doors": [
     {
       "builds": [
         "src/"
       ],
-      "checks": [],
-      "checksCount": 0,
+      "checks": [
+        "tests/"
+      ],
+      "checksCount": 1,
       "checksMore": 0,
       "file": ".github/workflows/ci.yml",
       "id": ".github/workflows/ci.yml",
@@ -106,7 +150,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 34
+          "files": 36
         }
       ],
       "runs": [
@@ -143,10 +187,11 @@
         "tests/traversal.test.ts",
         "tests/validation.test.ts",
         "tests/version.test.ts",
+        "tests/wave-g8-remediation.test.ts",
         "tests/wave-i-hardening.test.ts"
       ],
-      "runsCount": 34,
-      "runsMore": 31,
+      "runsCount": 35,
+      "runsMore": 32,
       "sends": [
         "uploads coverage to Codecov",
         "scans for secrets with TruffleHog"
@@ -162,8 +207,10 @@
       "builds": [
         "src/"
       ],
-      "checks": [],
-      "checksCount": 0,
+      "checks": [
+        "tests/"
+      ],
+      "checksCount": 1,
       "checksMore": 0,
       "file": ".github/workflows/release.yml",
       "id": ".github/workflows/release.yml",
@@ -179,7 +226,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 34
+          "files": 36
         }
       ],
       "runs": [
@@ -213,10 +260,11 @@
         "tests/traversal.test.ts",
         "tests/validation.test.ts",
         "tests/version.test.ts",
+        "tests/wave-g8-remediation.test.ts",
         "tests/wave-i-hardening.test.ts"
       ],
-      "runsCount": 31,
-      "runsMore": 28,
+      "runsCount": 32,
+      "runsMore": 29,
       "sends": [
         "publishes a package to npm, chosen by the tag",
         "creates a GitHub release"
@@ -325,7 +373,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2027-01-02T04:03:07.321Z",
+  "generatedAt": "2027-01-02T06:05:34.490Z",
   "limits": [
     "1 read goes to a path its caller passes, not to this repository.",
     "Statistics confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions."
@@ -361,9 +409,9 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 36,
+  "testFiles": 38,
   "testedBy": {
-    "src": 34
+    "src": 35
   },
   "testedCodeParts": 1,
   "unnamedWrites": 0,

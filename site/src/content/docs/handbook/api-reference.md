@@ -22,7 +22,8 @@ sidebar:
 | `renderForLLM` | `(capture: WebSketchCapture) => string` | LLM-optimized view with URL, viewport header, ASCII body, and legend footer. |
 | `renderStructure` | `(capture: WebSketchCapture, width?: number, height?: number) => string` | Compact structure-only view (no text, no semantics, ASCII-style borders). |
 | `generateLegend` | `() => string` | Generate a compact legend mapping role abbreviations to full names. |
-| `renderJSON` | `(capture: WebSketchCapture, options?: RenderJSONOptions) => string` | Minimal JSON tree for LLM tool-calling. Strips internal fields, keeps role/bbox/text/interactive. Available from main entry and `/codegen`. |
+| `renderJSON` | `(capture: WebSketchCapture, options?: RenderJSONOptions) => string` | Minimal JSON tree for LLM tool-calling. Supports `includePath`, `includeId`, `maxDepth`, and signal flags. Available from main entry and `/codegen`. |
+| `renderJSONFlat` | `(capture: WebSketchCapture, options?: RenderJSONOptions) => RenderJSONFlatEntry[]` | Flattened array of actionable nodes with deterministic structural `path` (and optional `id` when `includeId: true`). |
 | `renderMarkdown` | `(capture: WebSketchCapture, options?: RenderMarkdownOptions) => string` | Readable Markdown mapping roles to idiomatic constructs (headings, tables, blockquotes). Available from `/codegen`. |
 
 ### AsciiRenderOptions
@@ -61,13 +62,14 @@ Returned by `prepareDiff`. Contains the original capture, a pre-computed flat no
 | `topChangesLimit` | `number` | `10` | Max changes in `topChanges` |
 | `moveThreshold` | `number` | `0.01` | Bbox movement below this is noise |
 | `resizeThreshold` | `number` | `0.01` | Bbox resize below this is noise |
+| `maxDiffNodes` | `number` | `Infinity` | Maximum nodes per side before truncating |
 
 ## Fingerprinting and hashing
 
 | Function | Signature | Description |
 |----------|-----------|-------------|
-| `fingerprintCapture` | `(capture: WebSketchCapture) => string` | Full structural fingerprint -- roles + geometry + text + viewport aspect. |
-| `fingerprintLayout` | `(capture: WebSketchCapture) => string` | Layout-only fingerprint that ignores text content changes. |
+| `fingerprintCapture` | `(capture: WebSketchCapture, options?: HashOptions) => string` | Full structural fingerprint -- roles + geometry + text + viewport aspect. |
+| `fingerprintLayout` | `(capture: WebSketchCapture, options?: HashOptions) => string` | Layout-only fingerprint that ignores text content changes. |
 | `hashNodeShallow` | `(node: UINode, options?: HashOptions) => string` | Hash a single node without children. |
 | `hashNodeDeep` | `(node: UINode, options?: HashOptions) => string` | Hash a node and its entire subtree. |
 | `generateNodeId` | `(node: UINode, parentPath?: string) => string` | Generate a content-addressed node ID. |

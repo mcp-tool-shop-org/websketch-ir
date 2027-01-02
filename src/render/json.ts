@@ -82,6 +82,8 @@ export interface JSONNode {
 export interface RenderJSONFlatEntry {
   /** Deterministic structural path, e.g. `"PAGE/NAV[0]/BUTTON[2]"`. */
   path: string;
+  /** Stable node identity handle (present when `includeId` is true and node carries `id`). */
+  id?: string;
   /** The node's UI role. */
   role: UIRole;
   /** Bounding box in viewport-relative `[x, y, w, h]` coordinates. */
@@ -308,43 +310,51 @@ export function renderJSONFlat(
 ): RenderJSONFlatEntry[] {
   const opts: Required<RenderJSONOptions> = { ...DEFAULT_OPTIONS, ...options };
   const out: RenderJSONFlatEntry[] = [];
+  const ancestors = new WeakSet<UINode>();
 
   const visit = (node: UINode, depth: number, path: string): void => {
-    if (depth > opts.maxDepth) return;
+    if (depth > opts.maxDepth || ancestors.has(node)) return;
+    ancestors.add(node);
+    try {
+      if (isActionable(node)) {
+        const entry: RenderJSONFlatEntry = {
+          path,
+          role: node.role,
+          bbox: node.bbox,
+          interactive: node.interactive,
+        };
+        if (opts.includeId && node.id) {
+          entry.id = node.id;
+        }
 
-    if (isActionable(node)) {
-      const entry: RenderJSONFlatEntry = {
-        path,
-        role: node.role,
-        bbox: node.bbox,
-        interactive: node.interactive,
-      };
+        // Compact text descriptor, matching the tree renderer's convention.
+        if (node.text && node.text.kind !== "none") {
+          const len = node.text.len ?? 0;
+          entry.text = len > 0 ? `${node.text.kind}(${len})` : node.text.kind;
+        }
 
-      // Compact text descriptor, matching the tree renderer's convention.
-      if (node.text && node.text.kind !== "none") {
-        const len = node.text.len ?? 0;
-        entry.text = len > 0 ? `${node.text.kind}(${len})` : node.text.kind;
+        if (node.handlers && node.handlers.length > 0) {
+          entry.handlers = node.handlers.map((h: HandlerSignal) => {
+            const h0: { event: string; intent: string; target?: string } = {
+              event: h.event,
+              intent: h.intent,
+            };
+            if (h.target) h0.target = h.target;
+            return h0;
+          });
+        }
+
+        out.push(entry);
       }
 
-      if (node.handlers && node.handlers.length > 0) {
-        entry.handlers = node.handlers.map((h: HandlerSignal) => {
-          const h0: { event: string; intent: string; target?: string } = {
-            event: h.event,
-            intent: h.intent,
-          };
-          if (h.target) h0.target = h.target;
-          return h0;
-        });
+      if (node.children && node.children.length > 0) {
+        for (let i = 0; i < node.children.length; i++) {
+          const child = node.children[i];
+          visit(child, depth + 1, joinPath(path, child.role, i));
+        }
       }
-
-      out.push(entry);
-    }
-
-    if (node.children && node.children.length > 0) {
-      for (let i = 0; i < node.children.length; i++) {
-        const child = node.children[i];
-        visit(child, depth + 1, joinPath(path, child.role, i));
-      }
+    } finally {
+      ancestors.delete(node);
     }
   };
 

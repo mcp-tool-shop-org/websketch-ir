@@ -228,13 +228,21 @@ function findMatchesBucketed(
 
   for (let i = 0; i < nodesA.length; i++) {
     const role = nodesA[i].node.role;
-    if (!bucketsA.has(role)) bucketsA.set(role, []);
-    bucketsA.get(role)!.push({ idx: i, flat: nodesA[i] });
+    let bucket = bucketsA.get(role);
+    if (!bucket) {
+      bucket = [];
+      bucketsA.set(role, bucket);
+    }
+    bucket.push({ idx: i, flat: nodesA[i] });
   }
   for (let j = 0; j < nodesB.length; j++) {
     const role = nodesB[j].node.role;
-    if (!bucketsB.has(role)) bucketsB.set(role, []);
-    bucketsB.get(role)!.push({ idx: j, flat: nodesB[j] });
+    let bucket = bucketsB.get(role);
+    if (!bucket) {
+      bucket = [];
+      bucketsB.set(role, bucket);
+    }
+    bucket.push({ idx: j, flat: nodesB[j] });
   }
 
   const matches: Match[] = [];
@@ -259,7 +267,10 @@ function findMatchesBucketed(
           break outer;
         }
         comparisons++;
-        const sim = nodeSimilarity(ae.flat.node, be.flat.node);
+        const sim = nodeSimilarity(ae.flat.node, be.flat.node, {
+          includeText: options.includeText,
+          includeName: options.includeName,
+        });
         if (sim >= options.matchThreshold) {
           candidates.push({ i: ae.idx, j: be.idx, sim });
         }
@@ -351,7 +362,10 @@ function findMatches(
     const j = bucket.indices[bucket.cursor];
     let sim = simCache.get(key);
     if (sim === undefined) {
-      sim = nodeSimilarity(nodesA[i].node, nodesB[j].node);
+      sim = nodeSimilarity(nodesA[i].node, nodesB[j].node, {
+        includeText: options.includeText,
+        includeName: options.includeName,
+      });
       simCache.set(key, sim);
     }
 
@@ -411,7 +425,10 @@ function findMatches(
         if (bboxSim < 0.3) continue; // Skip if bboxes don't overlap much
       }
 
-      const sim = nodeSimilarity(remA[i].node, remB[j].node);
+      const sim = nodeSimilarity(remA[i].node, remB[j].node, {
+        includeText: options.includeText,
+        includeName: options.includeName,
+      });
       if (sim >= options.matchThreshold) {
         candidates.push({ i, j, sim });
       }
