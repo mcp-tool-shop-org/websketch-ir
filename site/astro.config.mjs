@@ -22,6 +22,7 @@ export default defineConfig({
           items: [{ autogenerate: { directory: 'handbook' } }],
         },
       ],
+      components: { Head: './src/HandbookHead.astro' },
       customCss: ['./src/styles/starlight-custom.css'],
     }),
   ],
