@@ -8,6 +8,7 @@
 import type { WebSketchCapture } from "./grammar.js";
 import {
   ROLES,
+  VALID_TEXT_KINDS,
   VALID_EVENT_TYPES,
   VALID_STATE_ACCESS_KINDS,
   VALID_STATE_SCOPES,
@@ -105,6 +106,9 @@ export const DEFAULT_LIMITS: WebSketchLimits = {
 
 /** Maximum number of validation issues collected before bailing out (memory cap). */
 const MAX_ISSUES = 100;
+
+/** Maximum valid ECMAScript Date timestamp in milliseconds (+8.64e15). */
+const MAX_TIMESTAMP_MS = 8_640_000_000_000_000;
 
 /** All valid UIRole values, derived from grammar.ts's ROLES (single source of truth). */
 const VALID_ROLES: ReadonlySet<string> = new Set<string>(ROLES);
@@ -219,6 +223,8 @@ function validateNode(
         issues.push(issue(`${path}.bbox[${i}]`, "number", typeOf(node.bbox[i]), `bbox element ${i} must be a number`));
       } else if (!Number.isFinite(node.bbox[i])) {
         issues.push(issue(`${path}.bbox[${i}]`, "finite number", `${node.bbox[i] as number}`, `bbox element ${i} must be a finite number`));
+      } else if ((i === 2 || i === 3) && (node.bbox[i] as number) < 0) {
+        issues.push(issue(`${path}.bbox[${i}]`, "non-negative number (>= 0)", `${node.bbox[i] as number}`, `bbox size element ${i} must be >= 0`));
       }
     }
   }
@@ -238,7 +244,7 @@ function validateNode(
     issues.push(issue(`${path}.id`, "string", typeOf(node.id), "Node id is required and must be a string"));
   }
 
-  // text (optional, but if present must have 'kind')
+  // text (optional, but if present must have a valid 'kind')
   if (node.text !== undefined) {
     if (typeof node.text !== "object" || node.text === null || Array.isArray(node.text)) {
       issues.push(issue(`${path}.text`, "TextSignal object", typeOf(node.text), "Node text must be a TextSignal object"));
@@ -246,6 +252,15 @@ function validateNode(
       const text = node.text as Record<string, unknown>;
       if (typeof text.kind !== "string") {
         issues.push(issue(`${path}.text.kind`, "string (TextKind)", typeOf(text.kind), "TextSignal kind is required"));
+      } else if (!VALID_TEXT_KINDS.has(text.kind)) {
+        issues.push(
+          issue(
+            `${path}.text.kind`,
+            `one of [${[...VALID_TEXT_KINDS].join(", ")}]`,
+            `"${text.kind}"`,
+            `Invalid TextKind: "${text.kind}"`,
+          ),
+        );
       }
     }
   }
@@ -475,9 +490,18 @@ export function validateCapture(
     issues.push(issue("url", "string", typeOf(obj.url), "Capture url is required"));
   }
 
-  // timestamp_ms (required, number)
+  // timestamp_ms (required, finite number within valid Date range [0, 8.64e15])
   if (typeof obj.timestamp_ms !== "number") {
     issues.push(issue("timestamp_ms", "number", typeOf(obj.timestamp_ms), "Capture timestamp_ms is required"));
+  } else if (!Number.isFinite(obj.timestamp_ms) || obj.timestamp_ms < 0 || obj.timestamp_ms > MAX_TIMESTAMP_MS) {
+    issues.push(
+      issue(
+        "timestamp_ms",
+        `finite number in [0, ${MAX_TIMESTAMP_MS}]`,
+        `${obj.timestamp_ms}`,
+        `Capture timestamp_ms must be a finite number between 0 and ${MAX_TIMESTAMP_MS}`,
+      ),
+    );
   }
 
   // viewport (required, object with w_px, h_px, aspect)
@@ -560,6 +584,16 @@ export function parseCapture(
   json: string,
   limits?: Partial<WebSketchLimits>,
 ): WebSketchCapture {
+  if (typeof json !== "string") {
+    throw new WebSketchException({
+      code: "WS_INVALID_JSON",
+      message: `Expected JSON string input, received ${typeOf(json)}`,
+      expected: "string",
+      received: typeOf(json),
+      hint: "Pass a JSON string to parseCapture(), or use validateCapture()/assertValidCapture() for parsed objects.",
+    });
+  }
+
   // Step 0: Input size guard.
   // Decoupled, explicit caps — character/line/byte limits each have their own
   // configurable default (no longer derived from maxStringLength). Check the

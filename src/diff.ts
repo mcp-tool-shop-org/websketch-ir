@@ -50,9 +50,10 @@ export interface NodeChange {
   };
   /**
    * Deterministic structural path of the affected node (from the flattened
-   * tree, e.g. `body/main[0]/button`). Stable across captures for the same
-   * structural position, so integrators can baseline or suppress changes by
-   * position. Prefers the B-side path, falling back to A-side for removals.
+   * tree, e.g. `PAGE/NAV[0]/BUTTON[2]`, matching `renderJSON` / `renderJSONFlat`).
+   * Stable across captures for the same structural position, so integrators can
+   * baseline or suppress changes by position. Prefers the B-side path, falling
+   * back to A-side for removals.
    */
   path?: string;
   /**

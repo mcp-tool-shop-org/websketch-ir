@@ -42,22 +42,22 @@ const DEFAULT_OPTIONS: Required<RenderMarkdownOptions> = {
 
 /**
  * Escape markdown-significant characters in untrusted inline text so it
- * cannot break out of table cells, links, headers, bold, or list items.
- * Strips/escapes: backslash, pipe, backtick, square brackets, leading block markers
- * (#/>/-/*), and collapses newlines. Kept minimal to avoid over-escaping
- * normal prose.
+ * cannot break out of table cells, links, headers, bold, list items, or
+ * inject raw HTML tags. Strips/escapes: backslash, leading block markers
+ * (#/>/-/*), pipe, backtick, square brackets, angle brackets (<, >), and
+ * collapses newlines. Kept minimal to avoid over-escaping normal prose.
  */
 function escapeMd(value: string): string {
   return value
     // Collapse any newlines to spaces so a single value stays on one line.
     .replace(/[\r\n]+/g, " ")
     // Escape the backslash first, so input like `\|` cannot cancel the escape
-    // added for the pipe below and leave it live.
+    // added below and leave it live.
     .replace(/\\/g, "\\\\")
-    // Escape inline-significant characters.
-    .replace(/([|`[\]])/g, "\\$1")
     // Strip leading block-level markers that would change the line's meaning.
     .replace(/^[\s]*[#>*-]+\s?/, "")
+    // Escape inline-significant characters and HTML angle brackets.
+    .replace(/([|`[\]<>])/g, "\\$1")
     .trim();
 }
 
@@ -80,9 +80,12 @@ function renderNode(
   node: UINode,
   depth: number,
   opts: Required<RenderMarkdownOptions>,
+  ancestors: WeakSet<UINode>,
 ): string[] {
-  if (depth > opts.maxDepth) return [];
+  if (depth > opts.maxDepth || ancestors.has(node)) return [];
 
+  ancestors.add(node);
+  try {
   const lines: string[] = [];
   const label = nodeText(node);
   const kids = node.children ?? [];
@@ -90,9 +93,10 @@ function renderNode(
   switch (node.role) {
     // ── Layout ──────────────────────────────────────────────────────────
     case "PAGE": {
-      // Top-level document: just render children
+      // Top-level document: render children while advancing depth so nested
+      // PAGE nodes cannot bypass maxDepth or overflow the call stack.
       for (const child of kids) {
-        lines.push(...renderNode(child, depth, opts));
+        lines.push(...renderNode(child, depth + 1, opts, ancestors));
       }
       break;
     }
@@ -101,7 +105,7 @@ function renderNode(
       lines.push(`## ${label || "Header"}`);
       lines.push("");
       for (const child of kids) {
-        lines.push(...renderNode(child, depth + 1, opts));
+        lines.push(...renderNode(child, depth + 1, opts, ancestors));
       }
       break;
     }
@@ -110,7 +114,7 @@ function renderNode(
       lines.push(`### ${label || "Section"}`);
       lines.push("");
       for (const child of kids) {
-        lines.push(...renderNode(child, depth + 1, opts));
+        lines.push(...renderNode(child, depth + 1, opts, ancestors));
       }
       break;
     }
@@ -131,7 +135,7 @@ function renderNode(
       lines.push("");
       if (label) lines.push(`*${label}*`);
       for (const child of kids) {
-        lines.push(...renderNode(child, depth + 1, opts));
+        lines.push(...renderNode(child, depth + 1, opts, ancestors));
       }
       lines.push("");
       break;
@@ -153,49 +157,39 @@ function renderNode(
       if (label) lines.push(`**${label}**`);
       lines.push("");
       if (kids.length > 0) {
-        // Treat first child row as header, rest as body.
-        let headerCells = (kids[0].children ?? []).map(
-          (c) => nodeText(c) || c.role,
+        // Extract cells for every row. A child without nested children is
+        // treated as a single-cell flat row so its content is never dropped.
+        const rows = kids.map((row) =>
+          row.children && row.children.length > 0
+            ? row.children.map((c) => nodeText(c) || c.role)
+            : [nodeText(row) || row.role],
         );
-        let bodyStart = 1;
+        const firstHasCells = (kids[0].children?.length ?? 0) > 0;
+        const width = rows.reduce((max, r) => Math.max(max, r.length), 1);
 
-        // If the first row has no cells, the table would be silently dropped.
-        // Fall back to the row with the most cells for the header so the body
-        // still renders; if no row has cells, synthesize a generic header.
-        if (headerCells.length === 0) {
-          let widest = -1;
-          let widestCount = 0;
-          for (let i = 0; i < kids.length; i++) {
-            const count = (kids[i].children ?? []).length;
-            if (count > widestCount) {
-              widestCount = count;
-              widest = i;
-            }
-          }
-          if (widest >= 0 && widestCount > 0) {
-            headerCells = (kids[widest].children ?? []).map(
-              (c) => nodeText(c) || c.role,
-            );
-            bodyStart = widest + 1;
-          } else {
-            headerCells = ["Column"];
-            bodyStart = 0;
-          }
+        const padRow = (cells: string[]): string[] => {
+          const padded = cells.slice();
+          while (padded.length < width) padded.push("");
+          return padded;
+        };
+
+        let headerCells: string[];
+        let bodyStart: number;
+        if (firstHasCells) {
+          headerCells = padRow(rows[0]);
+          bodyStart = 1;
+        } else {
+          headerCells =
+            width === 1
+              ? ["Column"]
+              : Array.from({ length: width }, (_, idx) => `Column ${idx + 1}`);
+          bodyStart = 0;
         }
 
-        if (headerCells.length > 0) {
-          const width = headerCells.length;
-          lines.push(`| ${headerCells.join(" | ")} |`);
-          lines.push(`| ${headerCells.map(() => "---").join(" | ")} |`);
-          for (let i = bodyStart; i < kids.length; i++) {
-            const raw = (kids[i].children ?? []).map(
-              (c) => nodeText(c) || c.role,
-            );
-            // Pad/truncate body rows to the header width so the table is valid.
-            const cells = raw.slice(0, width);
-            while (cells.length < width) cells.push("");
-            lines.push(`| ${cells.join(" | ")} |`);
-          }
+        lines.push(`| ${headerCells.join(" | ")} |`);
+        lines.push(`| ${headerCells.map(() => "---").join(" | ")} |`);
+        for (let i = bodyStart; i < rows.length; i++) {
+          lines.push(`| ${padRow(rows[i]).join(" | ")} |`);
         }
       }
       lines.push("");
@@ -237,7 +231,7 @@ function renderNode(
       lines.push(`#### ${label || "Form"}`);
       lines.push("");
       for (const child of kids) {
-        lines.push(...renderNode(child, depth + 1, opts));
+        lines.push(...renderNode(child, depth + 1, opts, ancestors));
       }
       lines.push("");
       break;
@@ -265,7 +259,7 @@ function renderNode(
     case "CARD": {
       lines.push(`> **${label || "Card"}**`);
       for (const child of kids) {
-        const childLines = renderNode(child, depth + 1, opts);
+        const childLines = renderNode(child, depth + 1, opts, ancestors);
         for (const cl of childLines) {
           lines.push(`> ${cl}`);
         }
@@ -279,7 +273,7 @@ function renderNode(
       lines.push(`**[Modal: ${label || "dialog"}]**`);
       lines.push("");
       for (const child of kids) {
-        lines.push(...renderNode(child, depth + 1, opts));
+        lines.push(...renderNode(child, depth + 1, opts, ancestors));
       }
       lines.push("---");
       lines.push("");
@@ -308,13 +302,16 @@ function renderNode(
         lines.push(`**${roleName}**`);
       }
       for (const child of kids) {
-        lines.push(...renderNode(child, depth + 1, opts));
+        lines.push(...renderNode(child, depth + 1, opts, ancestors));
       }
       break;
     }
   }
 
   return lines;
+  } finally {
+    ancestors.delete(node);
+  }
 }
 
 // =============================================================================
@@ -335,7 +332,8 @@ export function renderMarkdown(
     // Guard against non-finite / out-of-range timestamps so toISOString()
     // never throws a RangeError on bad capture metadata.
     const t = Number(capture.timestamp_ms);
-    const stamp = Number.isFinite(t) ? new Date(t).toISOString() : "unknown";
+    const d = Number.isFinite(t) ? new Date(t) : null;
+    const stamp = d && !Number.isNaN(d.getTime()) ? d.toISOString() : "unknown";
 
     lines.push(`> **URL:** ${escapeMd(capture.url)}`);
     lines.push(
@@ -345,7 +343,7 @@ export function renderMarkdown(
     lines.push("");
   }
 
-  lines.push(...renderNode(capture.root, 0, opts));
+  lines.push(...renderNode(capture.root, 0, opts, new WeakSet<UINode>()));
 
   // Trim trailing blank lines, ensure single trailing newline
   while (lines.length > 0 && lines[lines.length - 1].trim() === "") {

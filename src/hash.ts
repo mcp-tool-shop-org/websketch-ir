@@ -223,57 +223,74 @@ function hashNodeDeepResolved(
   node: UINode,
   opts: Required<HashOptions>,
   depth: number,
+  ancestors: WeakSet<UINode>,
   precomputedShallow?: string,
 ): string {
   const shallowHash = precomputedShallow ?? hashNodeShallowResolved(node, opts);
 
-  if (depth >= MAX_HASH_DEPTH || !node.children || node.children.length === 0) {
+  if (
+    depth >= MAX_HASH_DEPTH ||
+    !node.children ||
+    node.children.length === 0 ||
+    ancestors.has(node)
+  ) {
     return shallowHash;
   }
 
-  const children = node.children;
-  if (children.length === 1) {
-    const childHash = hashNodeDeepResolved(children[0], opts, depth + 1);
-    return hashSync(`${shallowHash}|c:[${childHash}]`);
+  ancestors.add(node);
+  try {
+    const children = node.children;
+    if (children.length === 1) {
+      const childHash = hashNodeDeepResolved(children[0], opts, depth + 1, ancestors);
+      return hashSync(`${shallowHash}|c:[${childHash}]`);
+    }
+
+    // Sort children by position for deterministic ordering, lazily memoizing
+    // each child's shallow hash so tied siblings are never hashed more than once
+    // across comparator calls and recursive hashing.
+    const entries = new Array<ChildSortEntry>(children.length);
+    for (let i = 0; i < children.length; i++) {
+      const child = children[i];
+      entries[i] = {
+        child,
+        y: finiteCoord(child.bbox[1]),
+        x: finiteCoord(child.bbox[0]),
+        shallow: undefined,
+      };
+    }
+
+    entries.sort((a, b) => {
+      // Primary sort: y position (NaN-safe)
+      const yDiff = a.y - b.y;
+      if (Number.isFinite(yDiff) && Math.abs(yDiff) > BBOX_QUANT_STEP) return yDiff;
+      // Secondary sort: x position (NaN-safe)
+      const xDiff = a.x - b.x;
+      if (Number.isFinite(xDiff) && xDiff !== 0) return xDiff;
+      // Final tiebreaker: cached shallow hash, so equal/non-finite positions
+      // still order reproducibly without recomputing hashes per comparison.
+      if (a.shallow === undefined) a.shallow = hashNodeShallowResolved(a.child, opts);
+      if (b.shallow === undefined) b.shallow = hashNodeShallowResolved(b.child, opts);
+      return a.shallow.localeCompare(b.shallow);
+    });
+
+    // Hash children recursively, reusing any shallow hash computed during sort.
+    const childHashes = new Array<string>(entries.length);
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      childHashes[i] = hashNodeDeepResolved(
+        entry.child,
+        opts,
+        depth + 1,
+        ancestors,
+        entry.shallow,
+      );
+    }
+
+    // Combine shallow hash with child hashes
+    return hashSync(`${shallowHash}|c:[${childHashes.join(",")}]`);
+  } finally {
+    ancestors.delete(node);
   }
-
-  // Sort children by position for deterministic ordering, lazily memoizing
-  // each child's shallow hash so tied siblings are never hashed more than once
-  // across comparator calls and recursive hashing.
-  const entries = new Array<ChildSortEntry>(children.length);
-  for (let i = 0; i < children.length; i++) {
-    const child = children[i];
-    entries[i] = {
-      child,
-      y: finiteCoord(child.bbox[1]),
-      x: finiteCoord(child.bbox[0]),
-      shallow: undefined,
-    };
-  }
-
-  entries.sort((a, b) => {
-    // Primary sort: y position (NaN-safe)
-    const yDiff = a.y - b.y;
-    if (Number.isFinite(yDiff) && Math.abs(yDiff) > BBOX_QUANT_STEP) return yDiff;
-    // Secondary sort: x position (NaN-safe)
-    const xDiff = a.x - b.x;
-    if (Number.isFinite(xDiff) && xDiff !== 0) return xDiff;
-    // Final tiebreaker: cached shallow hash, so equal/non-finite positions
-    // still order reproducibly without recomputing hashes per comparison.
-    if (a.shallow === undefined) a.shallow = hashNodeShallowResolved(a.child, opts);
-    if (b.shallow === undefined) b.shallow = hashNodeShallowResolved(b.child, opts);
-    return a.shallow.localeCompare(b.shallow);
-  });
-
-  // Hash children recursively, reusing any shallow hash computed during sort.
-  const childHashes = new Array<string>(entries.length);
-  for (let i = 0; i < entries.length; i++) {
-    const entry = entries[i];
-    childHashes[i] = hashNodeDeepResolved(entry.child, opts, depth + 1, entry.shallow);
-  }
-
-  // Combine shallow hash with child hashes
-  return hashSync(`${shallowHash}|c:[${childHashes.join(",")}]`);
 }
 
 /**
@@ -295,7 +312,7 @@ export function hashNodeDeep(
   options?: HashOptions,
   depth: number = 0,
 ): string {
-  return hashNodeDeepResolved(node, resolveHashOptions(options), depth);
+  return hashNodeDeepResolved(node, resolveHashOptions(options), depth, new WeakSet<UINode>());
 }
 
 // =============================================================================
@@ -324,18 +341,53 @@ interface DualHashResult {
   layoutDeep: string;
 }
 
+/**
+ * Maximum depth flattened by {@link analyzeCaptureTree} past {@link MAX_HASH_DEPTH}.
+ * Prevents pathological / cyclic trees from exhausting memory or stack while
+ * keeping deep-but-valid trees intact.
+ */
+const MAX_DIFF_DEPTH = 2000;
+
 function flattenRemaining(
-  node: UINode,
-  depth: number,
-  path: string,
+  rootChild: UINode,
+  startDepth: number,
+  startPath: string,
   flat: AnalyzedFlatNode[],
+  ancestors: WeakSet<UINode>,
 ): void {
-  const currentPath = path ? `${path}/${node.role}` : node.role;
-  const fullShallow = hashNodeShallowResolved(node, DEFAULT_HASH_OPTIONS);
-  flat.push({ node, depth, path: currentPath, hash: fullShallow });
-  if (node.children) {
-    for (let i = 0; i < node.children.length; i++) {
-      flattenRemaining(node.children[i], depth + 1, `${currentPath}[${i}]`, flat);
+  type Frame =
+    | { kind: "enter"; node: UINode; depth: number; path: string }
+    | { kind: "exit"; node: UINode };
+
+  const stack: Frame[] = [
+    { kind: "enter", node: rootChild, depth: startDepth, path: startPath },
+  ];
+
+  while (stack.length > 0) {
+    const frame = stack.pop()!;
+    if (frame.kind === "exit") {
+      ancestors.delete(frame.node);
+      continue;
+    }
+    const { node, depth, path } = frame;
+    if (depth > MAX_DIFF_DEPTH || ancestors.has(node)) continue;
+
+    ancestors.add(node);
+    stack.push({ kind: "exit", node });
+
+    const fullShallow = hashNodeShallowResolved(node, DEFAULT_HASH_OPTIONS);
+    flat.push({ node, depth, path, hash: fullShallow });
+
+    if (node.children && node.children.length > 0) {
+      for (let i = node.children.length - 1; i >= 0; i--) {
+        const child = node.children[i];
+        stack.push({
+          kind: "enter",
+          node: child,
+          depth: depth + 1,
+          path: `${path}/${child.role}[${i}]`,
+        });
+      }
     }
   }
 }
@@ -344,25 +396,26 @@ function flattenRemaining(
  * Flatten a capture tree and compute both full and layout fingerprints in a
  * single depth-first traversal, reusing shallow hashes across flat nodes and
  * deep hashing.
+ *
+ * Uses the same deterministic structural path scheme as `renderJSON` and
+ * `renderJSONFlat`: root is the bare role (`"PAGE"`), and each child is
+ * `"${parentPath}/${child.role}[${index}]"` (e.g. `"PAGE/NAV[0]/BUTTON[2]"`).
  */
 export function analyzeCaptureTree(capture: WebSketchCapture): CaptureAnalysis {
   const flat: AnalyzedFlatNode[] = [];
+  const ancestors = new WeakSet<UINode>();
 
-  function visit(node: UINode, depth: number, path: string): DualHashResult {
-    const currentPath = path ? `${path}/${node.role}` : node.role;
+  function visit(node: UINode, depth: number, currentPath: string): DualHashResult {
     const fullShallow = hashNodeShallowResolved(node, DEFAULT_HASH_OPTIONS);
     const hasTextOrName = Boolean(node.text?.hash || node.name_hash);
     const layoutShallow = hasTextOrName
       ? hashNodeShallowResolved(node, LAYOUT_HASH_OPTIONS)
       : fullShallow;
 
-    flat.push({ node, depth, path: currentPath, hash: fullShallow });
-
     const y = finiteCoord(node.bbox[1]);
     const x = finiteCoord(node.bbox[0]);
-    const children = node.children;
 
-    if (!children || children.length === 0) {
+    if (ancestors.has(node)) {
       return {
         y,
         x,
@@ -373,79 +426,101 @@ export function analyzeCaptureTree(capture: WebSketchCapture): CaptureAnalysis {
       };
     }
 
-    if (depth >= MAX_HASH_DEPTH) {
-      // Match hashNodeDeep depth cap while still populating flat entries.
+    ancestors.add(node);
+    try {
+      flat.push({ node, depth, path: currentPath, hash: fullShallow });
+
+      const children = node.children;
+      if (!children || children.length === 0) {
+        return {
+          y,
+          x,
+          fullShallow,
+          layoutShallow,
+          fullDeep: fullShallow,
+          layoutDeep: layoutShallow,
+        };
+      }
+
+      if (depth >= MAX_HASH_DEPTH) {
+        // Match hashNodeDeep depth cap while still populating flat entries iteratively.
+        for (let i = 0; i < children.length; i++) {
+          const child = children[i];
+          flattenRemaining(child, depth + 1, `${currentPath}/${child.role}[${i}]`, flat, ancestors);
+        }
+        return {
+          y,
+          x,
+          fullShallow,
+          layoutShallow,
+          fullDeep: fullShallow,
+          layoutDeep: layoutShallow,
+        };
+      }
+
+      if (children.length === 1) {
+        const child = children[0];
+        const only = visit(child, depth + 1, `${currentPath}/${child.role}[0]`);
+        return {
+          y,
+          x,
+          fullShallow,
+          layoutShallow,
+          fullDeep: hashSync(`${fullShallow}|c:[${only.fullDeep}]`),
+          layoutDeep: hashSync(`${layoutShallow}|c:[${only.layoutDeep}]`),
+        };
+      }
+
+      const entries = new Array<DualHashResult>(children.length);
+      let anyLayoutDiffers = false;
       for (let i = 0; i < children.length; i++) {
-        flattenRemaining(children[i], depth + 1, `${currentPath}[${i}]`, flat);
+        const child = children[i];
+        const res = visit(child, depth + 1, `${currentPath}/${child.role}[${i}]`);
+        if (res.layoutShallow !== res.fullShallow) {
+          anyLayoutDiffers = true;
+        }
+        entries[i] = res;
       }
-      return {
-        y,
-        x,
-        fullShallow,
-        layoutShallow,
-        fullDeep: fullShallow,
-        layoutDeep: layoutShallow,
-      };
-    }
 
-    if (children.length === 1) {
-      const only = visit(children[0], depth + 1, `${currentPath}[0]`);
-      return {
-        y,
-        x,
-        fullShallow,
-        layoutShallow,
-        fullDeep: hashSync(`${fullShallow}|c:[${only.fullDeep}]`),
-        layoutDeep: hashSync(`${layoutShallow}|c:[${only.layoutDeep}]`),
-      };
-    }
-
-    const entries = new Array<DualHashResult>(children.length);
-    let anyLayoutDiffers = false;
-    for (let i = 0; i < children.length; i++) {
-      const res = visit(children[i], depth + 1, `${currentPath}[${i}]`);
-      if (res.layoutShallow !== res.fullShallow) {
-        anyLayoutDiffers = true;
-      }
-      entries[i] = res;
-    }
-
-    let hadPosTie = false;
-    entries.sort((a, b) => {
-      const yDiff = a.y - b.y;
-      if (Number.isFinite(yDiff) && Math.abs(yDiff) > BBOX_QUANT_STEP) return yDiff;
-      const xDiff = a.x - b.x;
-      if (Number.isFinite(xDiff) && xDiff !== 0) return xDiff;
-      hadPosTie = true;
-      return a.fullShallow.localeCompare(b.fullShallow);
-    });
-
-    const fullChildHashes = new Array<string>(entries.length);
-    for (let i = 0; i < entries.length; i++) {
-      fullChildHashes[i] = entries[i].fullDeep;
-    }
-    const fullDeep = hashSync(`${fullShallow}|c:[${fullChildHashes.join(",")}]`);
-
-    if (hadPosTie && anyLayoutDiffers) {
+      let hadPosTie = false;
       entries.sort((a, b) => {
         const yDiff = a.y - b.y;
         if (Number.isFinite(yDiff) && Math.abs(yDiff) > BBOX_QUANT_STEP) return yDiff;
         const xDiff = a.x - b.x;
         if (Number.isFinite(xDiff) && xDiff !== 0) return xDiff;
-        return a.layoutShallow.localeCompare(b.layoutShallow);
+        hadPosTie = true;
+        return a.fullShallow.localeCompare(b.fullShallow);
       });
-    }
 
-    const layoutChildHashes = new Array<string>(entries.length);
-    for (let i = 0; i < entries.length; i++) {
-      layoutChildHashes[i] = entries[i].layoutDeep;
-    }
-    const layoutDeep = hashSync(`${layoutShallow}|c:[${layoutChildHashes.join(",")}]`);
+      const fullChildHashes = new Array<string>(entries.length);
+      for (let i = 0; i < entries.length; i++) {
+        fullChildHashes[i] = entries[i].fullDeep;
+      }
+      const fullDeep = hashSync(`${fullShallow}|c:[${fullChildHashes.join(",")}]`);
 
-    return { y, x, fullShallow, layoutShallow, fullDeep, layoutDeep };
+      if (hadPosTie && anyLayoutDiffers) {
+        entries.sort((a, b) => {
+          const yDiff = a.y - b.y;
+          if (Number.isFinite(yDiff) && Math.abs(yDiff) > BBOX_QUANT_STEP) return yDiff;
+          const xDiff = a.x - b.x;
+          if (Number.isFinite(xDiff) && xDiff !== 0) return xDiff;
+          return a.layoutShallow.localeCompare(b.layoutShallow);
+        });
+      }
+
+      const layoutChildHashes = new Array<string>(entries.length);
+      for (let i = 0; i < entries.length; i++) {
+        layoutChildHashes[i] = entries[i].layoutDeep;
+      }
+      const layoutDeep = hashSync(`${layoutShallow}|c:[${layoutChildHashes.join(",")}]`);
+
+      return { y, x, fullShallow, layoutShallow, fullDeep, layoutDeep };
+    } finally {
+      ancestors.delete(node);
+    }
   }
 
-  const rootRes = visit(capture.root, 0, "");
+  const rootRes = visit(capture.root, 0, capture.root.role);
   const aspect = Number.isFinite(capture.viewport.aspect) ? capture.viewport.aspect : 0;
   const aspectKey = aspect.toFixed(2);
 
@@ -528,17 +603,37 @@ export function generateNodeId(node: UINode, parentPath: string = ""): string {
   return parentPath ? `${parentPath}/${hash.slice(0, 12)}_${posHint}` : `/${hash.slice(0, 12)}_${posHint}`;
 }
 
+/** Maximum recursion depth for {@link assignNodeIds}. */
+const MAX_ASSIGN_DEPTH = 500;
+
+function assignNodeIdsInternal(
+  node: UINode,
+  parentPath: string,
+  depth: number,
+  ancestors: WeakSet<UINode>,
+): void {
+  if (depth > MAX_ASSIGN_DEPTH || ancestors.has(node)) return;
+
+  ancestors.add(node);
+  try {
+    node.id = generateNodeId(node, parentPath);
+
+    if (node.children) {
+      for (const child of node.children) {
+        assignNodeIdsInternal(child, node.id, depth + 1, ancestors);
+      }
+    }
+  } finally {
+    ancestors.delete(node);
+  }
+}
+
 /**
  * Assign IDs to all nodes in a tree (mutates in place).
+ * Stops safely on cyclic graphs or trees deeper than {@link MAX_ASSIGN_DEPTH}.
  */
 export function assignNodeIds(node: UINode, parentPath: string = ""): void {
-  node.id = generateNodeId(node, parentPath);
-
-  if (node.children) {
-    for (const child of node.children) {
-      assignNodeIds(child, node.id);
-    }
-  }
+  assignNodeIdsInternal(node, parentPath, 0, new WeakSet<UINode>());
 }
 
 // =============================================================================

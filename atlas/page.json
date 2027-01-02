@@ -34,43 +34,40 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 4,
+      "added": 1,
       "assigned": 0,
-      "changed": 11,
+      "changed": 9,
       "moved": 0,
-      "parts": 5,
+      "parts": 2,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "door",
-        "sentence": "CI now also runs site/astro.config.mjs, site/check-site.mjs, site/src/ and 1 more.",
+        "sentence": "CI now also runs tests/wave-i-hardening.test.ts.",
         "subjects": [
           ".github/workflows/ci.yml",
-          "site/astro.config.mjs",
-          "site/check-site.mjs",
-          "site/src/",
-          "tests/perf-and-diff-regression.test.ts"
+          "tests/wave-i-hardening.test.ts"
         ]
       },
       {
         "kind": "door",
-        "sentence": "Release now also runs tests/perf-and-diff-regression.test.ts.",
+        "sentence": "Release now also runs tests/wave-i-hardening.test.ts.",
         "subjects": [
           ".github/workflows/release.yml",
-          "tests/perf-and-diff-regression.test.ts"
+          "tests/wave-i-hardening.test.ts"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "4 files added and 11 changed content, across 5 parts.",
+        "sentence": "1 file added and 9 changed content, across 2 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "a94c868efa837a8cb32f8e0478a4952628f7879e",
-      "generatedAt": "2026-12-09T00:32:36.897Z"
+      "commit": "aeb657f0a61f8476e1cebffd51f6ab120a2ce205",
+      "generatedAt": "2027-01-02T01:19:44.935Z"
     },
     "unchanged": false
   },
@@ -79,9 +76,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "aeb657f0a61f8476e1cebffd51f6ab120a2ce205",
+  "commit": "49d19f0e7035295777ca1f45c7e35af29b539289",
   "defaultBranch": "main",
-  "derived": "6 parts, mostly TypeScript (49 files), JavaScript (3), Astro (2) and CSS (2). Work enters through 5 doors; the busiest is CI, which reaches 3 parts. It publishes a package to npm, chosen by the tag. It deploys a site to GitHub Pages.",
+  "derived": "6 parts, mostly TypeScript (50 files), JavaScript (3), Astro (2) and CSS (2). Work enters through 5 doors; the busiest is CI, which reaches 3 parts. It publishes a package to npm, chosen by the tag. It deploys a site to GitHub Pages.",
   "doors": [
     {
       "builds": [
@@ -109,7 +106,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 33
+          "files": 34
         }
       ],
       "runs": [
@@ -145,10 +142,11 @@
         "tests/text.test.ts",
         "tests/traversal.test.ts",
         "tests/validation.test.ts",
-        "tests/version.test.ts"
+        "tests/version.test.ts",
+        "tests/wave-i-hardening.test.ts"
       ],
-      "runsCount": 33,
-      "runsMore": 30,
+      "runsCount": 34,
+      "runsMore": 31,
       "sends": [
         "uploads coverage to Codecov",
         "scans for secrets with TruffleHog"
@@ -181,7 +179,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 33
+          "files": 34
         }
       ],
       "runs": [
@@ -214,10 +212,11 @@
         "tests/text.test.ts",
         "tests/traversal.test.ts",
         "tests/validation.test.ts",
-        "tests/version.test.ts"
+        "tests/version.test.ts",
+        "tests/wave-i-hardening.test.ts"
       ],
-      "runsCount": 30,
-      "runsMore": 27,
+      "runsCount": 31,
+      "runsMore": 28,
       "sends": [
         "publishes a package to npm, chosen by the tag",
         "creates a GitHub release"
@@ -326,7 +325,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2027-01-02T01:19:44.935Z",
+  "generatedAt": "2027-01-02T04:03:07.321Z",
   "limits": [
     "1 read goes to a path its caller passes, not to this repository.",
     "Statistics confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions."
@@ -362,9 +361,9 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 35,
+  "testFiles": 36,
   "testedBy": {
-    "src": 33
+    "src": 34
   },
   "testedCodeParts": 1,
   "unnamedWrites": 0,

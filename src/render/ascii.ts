@@ -294,54 +294,76 @@ function shouldRender(node: UINode, showRoles: UIRole[]): boolean {
   return showRoles.includes(node.role);
 }
 
+/** Maximum recursion depth for ASCII rendering (defensive ceiling against deep/cyclic trees). */
+const MAX_ASCII_DEPTH = 500;
+
+/**
+ * Normalize a grid dimension to a non-negative integer.
+ * Non-finite (NaN / ±Infinity) and non-positive values normalize to 0 so
+ * callers fail soft instead of throwing RangeError in Array.from / String.repeat.
+ */
+function normalizeDimension(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.floor(value);
+}
+
 /** Recursively render a node and its children */
 function renderNode(
   grid: AsciiGrid,
   node: UINode,
-  options: Required<AsciiRenderOptions>
+  options: Required<AsciiRenderOptions>,
+  depth: number,
+  ancestors: WeakSet<UINode>,
 ): void {
-  // Check if we should render this node
-  if (!shouldRender(node, options.showRoles)) {
-    // Still recurse to children
+  if (depth > MAX_ASCII_DEPTH || ancestors.has(node)) return;
+
+  ancestors.add(node);
+  try {
+    // Check if we should render this node
+    if (!shouldRender(node, options.showRoles)) {
+      // Still recurse to children
+      if (node.children) {
+        for (const child of node.children) {
+          renderNode(grid, child, options, depth + 1, ancestors);
+        }
+      }
+      return;
+    }
+
+    const { x, y, w, h } = bboxToGrid(node.bbox, options.width, options.height);
+    const priority = ROLE_PRIORITY[node.role];
+
+    // Draw box for container-like nodes
+    const isContainer = CONTAINER_ROLES.has(node.role);
+
+    if (isContainer && w >= 4 && h >= 3) {
+      grid.drawBox(x, y, w, h, priority, options.borderStyle);
+    }
+
+    // Generate and place label
+    const label = nodeLabel(node, options);
+
+    // Place label inside the box (top-left, offset by 1 for containers)
+    const labelX = x + 1;
+    const labelY = y + (isContainer ? 1 : 0);
+
+    // Truncate label if needed; skip rendering for very narrow boxes
+    const maxLabelLen = Math.max(0, w - 2);
+    if (maxLabelLen <= 0) {
+      // Too narrow for any label — skip
+    } else {
+      const truncatedLabel = label.length > maxLabelLen ? label.slice(0, maxLabelLen - 1) + "…" : label;
+      grid.writeString(labelX, labelY, truncatedLabel, priority + 1);
+    }
+
+    // Render children
     if (node.children) {
       for (const child of node.children) {
-        renderNode(grid, child, options);
+        renderNode(grid, child, options, depth + 1, ancestors);
       }
     }
-    return;
-  }
-
-  const { x, y, w, h } = bboxToGrid(node.bbox, options.width, options.height);
-  const priority = ROLE_PRIORITY[node.role];
-
-  // Draw box for container-like nodes
-  const isContainer = CONTAINER_ROLES.has(node.role);
-
-  if (isContainer && w >= 4 && h >= 3) {
-    grid.drawBox(x, y, w, h, priority, options.borderStyle);
-  }
-
-  // Generate and place label
-  const label = nodeLabel(node, options);
-
-  // Place label inside the box (top-left, offset by 1 for containers)
-  const labelX = x + 1;
-  const labelY = y + (isContainer ? 1 : 0);
-
-  // Truncate label if needed; skip rendering for very narrow boxes
-  const maxLabelLen = Math.max(0, w - 2);
-  if (maxLabelLen <= 0) {
-    // Too narrow for any label — skip
-  } else {
-    const truncatedLabel = label.length > maxLabelLen ? label.slice(0, maxLabelLen - 1) + "…" : label;
-    grid.writeString(labelX, labelY, truncatedLabel, priority + 1);
-  }
-
-  // Render children
-  if (node.children) {
-    for (const child of node.children) {
-      renderNode(grid, child, options);
-    }
+  } finally {
+    ancestors.delete(node);
   }
 }
 
@@ -368,22 +390,25 @@ export function renderAscii(
   options: AsciiRenderOptions = {}
 ): string {
   const opts: Required<AsciiRenderOptions> = { ...DEFAULT_OPTIONS, ...options };
+  const width = normalizeDimension(opts.width);
+  const height = normalizeDimension(opts.height);
 
-  if (opts.width <= 0 || opts.height <= 0) {
+  if (width <= 0 || height <= 0) {
     return "<!-- empty: zero-dimension viewport -->";
   }
 
-  const grid = new AsciiGrid(opts.width, opts.height);
+  const resolvedOpts: Required<AsciiRenderOptions> = { ...opts, width, height };
+  const grid = new AsciiGrid(width, height);
 
   // Render the tree
-  renderNode(grid, capture.root, opts);
+  renderNode(grid, capture.root, resolvedOpts, 0, new WeakSet<UINode>());
 
   // Build output
   let output = grid.toString();
 
   // Add legend if requested
-  if (opts.showLegend) {
-    output += "\n" + "─".repeat(opts.width);
+  if (resolvedOpts.showLegend) {
+    output += "\n" + "─".repeat(width);
     output += "\n" + generateLegend();
   }
 
@@ -398,13 +423,16 @@ export function renderNodeAscii(
   options: AsciiRenderOptions = {}
 ): string {
   const opts: Required<AsciiRenderOptions> = { ...DEFAULT_OPTIONS, ...options };
+  const width = normalizeDimension(opts.width);
+  const height = normalizeDimension(opts.height);
 
-  if (opts.width <= 0 || opts.height <= 0) {
+  if (width <= 0 || height <= 0) {
     return "<!-- empty: zero-dimension viewport -->";
   }
 
-  const grid = new AsciiGrid(opts.width, opts.height);
-  renderNode(grid, node, opts);
+  const resolvedOpts: Required<AsciiRenderOptions> = { ...opts, width, height };
+  const grid = new AsciiGrid(width, height);
+  renderNode(grid, node, resolvedOpts, 0, new WeakSet<UINode>());
 
   return grid.toString();
 }
@@ -476,8 +504,8 @@ export function renderForLLM(
   capture: WebSketchCapture,
   options: RenderForLLMOptions = {}
 ): string {
-  const width = options.width ?? 80;
-  const height = options.height ?? 24;
+  const width = normalizeDimension(options.width ?? 80);
+  const height = normalizeDimension(options.height ?? 24);
   const includeMetadata = options.includeMetadata ?? true;
   const includeLegend = options.includeLegend ?? true;
   const includeTimestamp = options.includeTimestamp ?? true;
@@ -507,7 +535,8 @@ export function renderForLLM(
       // Guard against non-finite / out-of-range timestamps so toISOString()
       // never throws a RangeError on bad capture metadata.
       const t = Number(capture.timestamp_ms);
-      const stamp = Number.isFinite(t) ? new Date(t).toISOString() : "unknown";
+      const d = Number.isFinite(t) ? new Date(t) : null;
+      const stamp = d && !Number.isNaN(d.getTime()) ? d.toISOString() : "unknown";
       headerLines.push(`Captured: ${stamp}`);
     }
 

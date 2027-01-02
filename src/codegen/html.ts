@@ -47,6 +47,8 @@ export interface EmitHTMLOptions {
   fullDocument?: boolean;
   /** Include CSS class with role name (default: true) */
   includeRoleClass?: boolean;
+  /** Maximum tree depth to emit before stopping safely (default: 500) */
+  maxDepth?: number;
 }
 
 // =============================================================================
@@ -285,60 +287,77 @@ function renderNode(
   node: UINode,
   depth: number,
   options: Required<EmitHTMLOptions>,
+  ancestors: WeakSet<UINode>,
 ): string {
-  const tag = ROLE_TO_ELEMENT[node.role] ?? 'div';
-  const attrs = nodeAttrs(node, options);
-  if (!ROLE_TO_ELEMENT[node.role]) {
-    attrs["data-wsk-unmapped-role"] = String(node.role);
-  }
-  const attrStr = buildAttrs(attrs);
-  const pad = options.indent.repeat(depth);
-  const isVoid = VOID_ELEMENTS.has(tag);
-  const lines: string[] = [];
-
-  if (isVoid) {
-    lines.push(`${pad}<${tag}${attrStr} />`);
-    return lines.join("\n");
+  if (depth > options.maxDepth || ancestors.has(node)) {
+    return "";
   }
 
-  // Open tag
-  const textContent = nodeTextContent(node);
-  const hasChildren = node.children && node.children.length > 0;
+  ancestors.add(node);
+  try {
+    const tag = ROLE_TO_ELEMENT[node.role] ?? 'div';
+    const attrs = nodeAttrs(node, options);
+    if (!ROLE_TO_ELEMENT[node.role]) {
+      attrs["data-wsk-unmapped-role"] = String(node.role);
+    }
+    const attrStr = buildAttrs(attrs);
+    const pad = options.indent.repeat(depth);
+    const isVoid = VOID_ELEMENTS.has(tag);
+    const lines: string[] = [];
 
-  if (!hasChildren && textContent !== undefined) {
-    // Inline text for simple leaf nodes
-    lines.push(`${pad}<${tag}${attrStr}>${escapeHTML(textContent)}</${tag}>`);
-  } else if (!hasChildren) {
-    lines.push(`${pad}<${tag}${attrStr}></${tag}>`);
-  } else {
-    lines.push(`${pad}<${tag}${attrStr}>`);
-
-    // Render children
-    const children = node.children ?? [];
-    for (const child of children) {
-      if (node.role === "LIST") {
-        // Wrap list children in <li>
-        const childHTML = renderNode(child, depth + 2, options);
-        lines.push(`${options.indent.repeat(depth + 1)}<li>`);
-        lines.push(childHTML);
-        lines.push(`${options.indent.repeat(depth + 1)}</li>`);
-      } else if (node.role === "TABLE") {
-        // Wrap table children in <tr><td>
-        const childHTML = renderNode(child, depth + 3, options);
-        lines.push(`${options.indent.repeat(depth + 1)}<tr>`);
-        lines.push(`${options.indent.repeat(depth + 2)}<td>`);
-        lines.push(childHTML);
-        lines.push(`${options.indent.repeat(depth + 2)}</td>`);
-        lines.push(`${options.indent.repeat(depth + 1)}</tr>`);
-      } else {
-        lines.push(renderNode(child, depth + 1, options));
-      }
+    if (isVoid) {
+      lines.push(`${pad}<${tag}${attrStr} />`);
+      return lines.join("\n");
     }
 
-    lines.push(`${pad}</${tag}>`);
-  }
+    // Open tag
+    const textContent = nodeTextContent(node);
+    const hasChildren = node.children && node.children.length > 0;
 
-  return lines.join("\n");
+    if (!hasChildren && textContent !== undefined) {
+      // Inline text for simple leaf nodes
+      lines.push(`${pad}<${tag}${attrStr}>${escapeHTML(textContent)}</${tag}>`);
+    } else if (!hasChildren) {
+      lines.push(`${pad}<${tag}${attrStr}></${tag}>`);
+    } else {
+      lines.push(`${pad}<${tag}${attrStr}>`);
+
+      // Render children
+      const children = node.children ?? [];
+      for (const child of children) {
+        if (node.role === "LIST") {
+          // Wrap list children in <li>
+          const childHTML = renderNode(child, depth + 2, options, ancestors);
+          if (childHTML) {
+            lines.push(`${options.indent.repeat(depth + 1)}<li>`);
+            lines.push(childHTML);
+            lines.push(`${options.indent.repeat(depth + 1)}</li>`);
+          }
+        } else if (node.role === "TABLE") {
+          // Wrap table children in <tr><td>
+          const childHTML = renderNode(child, depth + 3, options, ancestors);
+          if (childHTML) {
+            lines.push(`${options.indent.repeat(depth + 1)}<tr>`);
+            lines.push(`${options.indent.repeat(depth + 2)}<td>`);
+            lines.push(childHTML);
+            lines.push(`${options.indent.repeat(depth + 2)}</td>`);
+            lines.push(`${options.indent.repeat(depth + 1)}</tr>`);
+          }
+        } else {
+          const childHTML = renderNode(child, depth + 1, options, ancestors);
+          if (childHTML) {
+            lines.push(childHTML);
+          }
+        }
+      }
+
+      lines.push(`${pad}</${tag}>`);
+    }
+
+    return lines.join("\n");
+  } finally {
+    ancestors.delete(node);
+  }
 }
 
 // =============================================================================
@@ -356,6 +375,7 @@ const DEFAULT_OPTIONS: Required<EmitHTMLOptions> = {
   includeSemantics: true,
   fullDocument: false,
   includeRoleClass: true,
+  maxDepth: 500,
 };
 
 /**
@@ -376,7 +396,7 @@ export function emitHTML(
   options?: EmitHTMLOptions,
 ): string {
   const opts: Required<EmitHTMLOptions> = { ...DEFAULT_OPTIONS, ...options };
-  const body = renderNode(capture.root, opts.fullDocument ? 2 : 0, opts);
+  const body = renderNode(capture.root, opts.fullDocument ? 2 : 0, opts, new WeakSet<UINode>());
 
   if (!opts.fullDocument) {
     return body;
@@ -407,7 +427,7 @@ export function emitNodeHTML(
 ): string {
   if (!node) return '';
   const opts: Required<EmitHTMLOptions> = { ...DEFAULT_OPTIONS, ...options };
-  return renderNode(node, 0, opts);
+  return renderNode(node, 0, opts, new WeakSet<UINode>());
 }
 
 /**

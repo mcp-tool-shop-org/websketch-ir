@@ -191,14 +191,14 @@ describe("integration round-trip", () => {
           makeNode("HEADER", [0, 0, 1, 0.1] as const, {
             children: [
               makeNode("TEXT", [0.1, 0.02, 0.5, 0.08] as const, {
-                text: makeText("Hello World"),
+                text: makeText("short", { len: 11 }),
               }),
             ],
           }),
           makeNode("SECTION", [0, 0.1, 1, 0.9] as const, {
             children: [
               makeNode("BUTTON", [0.3, 0.5, 0.7, 0.6] as const, {
-                text: makeText("Click Me"),
+                text: makeText("short", { len: 8 }),
               }),
             ],
           }),

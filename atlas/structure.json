@@ -604,7 +604,7 @@
             "emitNodeHTML",
             "roleToElement"
           ],
-          "hash": "f994ccd91a62a1bb4aba13b4c4e3a1ffba69332d8801539067c645835f709727",
+          "hash": "7e55d4099a0b91d973f532bdbfb3b8edf5c4466c9e78b61bb4aaf3ba592ce4ee",
           "importsFiles": [
             "src/grammar.ts"
           ],
@@ -645,7 +645,7 @@
             "formatDiffJson",
             "prepareDiff"
           ],
-          "hash": "b620264559883d54c1c5ca9082bb6f3fcacd3d732c95f1a76ec8271e5c94fa0d",
+          "hash": "34abd3013a88434a760cbebede77fa23909de31305e5fb59737cd2884c42e847",
           "importsFiles": [
             "src/grammar.ts",
             "src/hash.ts"
@@ -668,45 +668,50 @@
             {
               "in": "parseCapture",
               "kind": "throw",
-              "line": 573
+              "line": 588
             },
             {
               "in": "parseCapture",
               "kind": "throw",
-              "line": 582
+              "line": 607
             },
             {
               "in": "parseCapture",
               "kind": "throw",
-              "line": 591
+              "line": 616
+            },
+            {
+              "in": "parseCapture",
+              "kind": "throw",
+              "line": 625
             },
             {
               "in": "parseCapture",
               "kind": "catch",
-              "line": 611
+              "line": 645
             },
             {
               "in": "parseCapture",
               "kind": "throw",
-              "line": 612
+              "line": 646
             },
             {
               "in": "throwForValidationIssues",
               "kind": "throw",
-              "line": 642
+              "line": 676
             },
             {
               "in": "throwForValidationIssues",
               "kind": "throw",
-              "line": 656
+              "line": 690
             },
             {
               "in": "throwForValidationIssues",
               "kind": "throw",
-              "line": 674
+              "line": 708
             }
           ],
-          "hash": "2190b6589c89cd78aa57b9cb69dc60f758efcd47427ebe07a66a6e3ae0a901c5",
+          "hash": "37fb5fe0f4d41fbfbcfaef6249157c1eadcc0a2cc031ef55936031f1245278e6",
           "importsFiles": [
             "src/compat.ts",
             "src/grammar.ts"
@@ -716,7 +721,7 @@
             {
               "calls": [
                 {
-                  "line": 267,
+                  "line": 255,
                   "name": "has",
                   "target": {
                     "file": "src/grammar.ts"
@@ -731,14 +736,14 @@
             {
               "calls": [
                 {
-                  "line": 468,
+                  "line": 483,
                   "name": "isSupportedSchemaVersion",
                   "target": {
                     "file": "src/compat.ts"
                   }
                 },
                 {
-                  "line": 267,
+                  "line": 255,
                   "name": "has",
                   "target": {
                     "file": "src/grammar.ts"
@@ -754,7 +759,7 @@
             {
               "calls": [
                 {
-                  "line": 468,
+                  "line": 483,
                   "name": "isSupportedSchemaVersion",
                   "target": {
                     "file": "src/compat.ts"
@@ -762,7 +767,7 @@
                   "via": "validateCapture"
                 },
                 {
-                  "line": 267,
+                  "line": 255,
                   "name": "has",
                   "target": {
                     "file": "src/grammar.ts"
@@ -778,7 +783,7 @@
             {
               "calls": [
                 {
-                  "line": 468,
+                  "line": 483,
                   "name": "isSupportedSchemaVersion",
                   "target": {
                     "file": "src/compat.ts"
@@ -786,7 +791,7 @@
                   "via": "validateCapture"
                 },
                 {
-                  "line": 267,
+                  "line": 255,
                   "name": "has",
                   "target": {
                     "file": "src/grammar.ts"
@@ -794,7 +799,7 @@
                   "via": "validateNode"
                 },
                 {
-                  "line": 641,
+                  "line": 675,
                   "name": "has",
                   "target": {
                     "file": "src/compat.ts"
@@ -810,7 +815,7 @@
             {
               "calls": [
                 {
-                  "line": 641,
+                  "line": 675,
                   "name": "has",
                   "target": {
                     "file": "src/compat.ts"
@@ -825,7 +830,7 @@
             {
               "calls": [
                 {
-                  "line": 468,
+                  "line": 483,
                   "name": "isSupportedSchemaVersion",
                   "target": {
                     "file": "src/compat.ts"
@@ -833,7 +838,7 @@
                   "via": "validateCapture"
                 },
                 {
-                  "line": 267,
+                  "line": 255,
                   "name": "has",
                   "target": {
                     "file": "src/grammar.ts"
@@ -841,7 +846,7 @@
                   "via": "validateNode"
                 },
                 {
-                  "line": 641,
+                  "line": 675,
                   "name": "has",
                   "target": {
                     "file": "src/compat.ts"
@@ -873,7 +878,7 @@
             "queryWithin",
             "walkNodes"
           ],
-          "hash": "16932733121853a951158bf448eb68678248a3ecf8f158dc60f03b699f6ea13d",
+          "hash": "1b11735b53af8d7d7e59917cd4164dd73deea2c41426b8fb2cb23ff506caebf0",
           "path": "src/grammar.ts"
         },
         {
@@ -890,7 +895,7 @@
             "nodeSimilarity",
             "quantizeBbox"
           ],
-          "hash": "69e6234a30d3a24e6c765db38803dfb153983257f4ea31cb5f6692e9ed8212c0",
+          "hash": "c57ce2b33291c49a53041ee42d757c1609f36c534e0af26e427c3660360b69da",
           "importsFiles": [
             "src/grammar.ts",
             "src/text.ts"
@@ -898,7 +903,7 @@
           "path": "src/hash.ts"
         },
         {
-          "hash": "7603b6f549634bf7fdd4a9d8329b127c720f59177e15a57ad485c0f72bc6e96a",
+          "hash": "9aa013ece30b17356d199f7a2f6e998cc12e3e58e3190a50223d47269d8881cf",
           "importOrder": [
             "src/grammar.ts",
             "src/text.ts",
@@ -932,7 +937,7 @@
             "renderNodeAscii",
             "renderStructure"
           ],
-          "hash": "71496708f43432e08a74aaa015ceab6acab41b16babc3af2b8cdd8ee203d69e7",
+          "hash": "04f8be858ab8cbdebe411c0eab1fac5287f328f9ef73e7aba122242a8c8d036f",
           "importsFiles": [
             "src/grammar.ts"
           ],
@@ -953,7 +958,7 @@
           "exports": [
             "renderMarkdown"
           ],
-          "hash": "35d7fbf19164f7bbf73285b9e0c1e587fceeb8bdf3b666da2c57458a9167412f",
+          "hash": "b5adf680892fd0947486b23211ccd63f91e825e9befdb791d4a24cec40ffb8b0",
           "importsFiles": [
             "src/grammar.ts"
           ],
@@ -1009,7 +1014,7 @@
       "testRunners": [
         "vitest"
       ],
-      "testedBy": 33,
+      "testedBy": 34,
       "unresolvedSites": 0
     },
     {
@@ -1551,7 +1556,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "01ec445edf57db8328b69397499de6cb60a697e305247056a59afaa91245aa12",
+          "hash": "2b9c92038fdf20fad8659a7f57c586735170c4488d4b4203d2e979dd0125f158",
           "importNames": [
             {
               "form": "import",
@@ -2233,6 +2238,42 @@
           ],
           "path": "tests/version.test.ts",
           "testFramework": "vitest"
+        },
+        {
+          "hash": "18e3b1bd1be1f90d43d67d2b1c57ff10a064abf0162be5136e39cfeb783ca9e5",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 13,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            }
+          ],
+          "importsFiles": [
+            "src/index.ts",
+            "src/render/markdown.ts",
+            "tests/fixtures/index.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "tests/wave-i-hardening.test.ts",
+          "testFramework": "vitest"
         }
       ],
       "globs": [
@@ -2596,7 +2637,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 33
+          "files": 34
         }
       ],
       "readers": [],
@@ -2848,9 +2889,16 @@
           "path": "tests/version.test.ts",
           "runKind": "executes",
           "via": "vitest"
+        },
+        {
+          "job": "test",
+          "matched": true,
+          "path": "tests/wave-i-hardening.test.ts",
+          "runKind": "executes",
+          "via": "vitest"
         }
       ],
-      "runsCount": 34,
+      "runsCount": 35,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -2865,7 +2913,7 @@
       "stages": [],
       "tests": [
         {
-          "files": 30,
+          "files": 31,
           "job": "test",
           "junit": true,
           "runner": "vitest",
@@ -2876,7 +2924,7 @@
         },
         {
           "coverage": true,
-          "files": 30,
+          "files": 31,
           "job": "test",
           "runner": "vitest",
           "step": "Test coverage",
@@ -3268,7 +3316,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 33
+          "files": 34
         }
       ],
       "readers": [],
@@ -3491,9 +3539,16 @@
           "path": "tests/version.test.ts",
           "runKind": "executes",
           "via": "vitest"
+        },
+        {
+          "job": "release",
+          "matched": true,
+          "path": "tests/wave-i-hardening.test.ts",
+          "runKind": "executes",
+          "via": "vitest"
         }
       ],
-      "runsCount": 31,
+      "runsCount": 32,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -3516,7 +3571,7 @@
       "stages": [],
       "tests": [
         {
-          "files": 30,
+          "files": 31,
           "job": "release",
           "runner": "vitest",
           "step": "Validate (clean + typecheck + lint + build + test + fuzz)",
@@ -3680,8 +3735,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "aeb657f0a61f8476e1cebffd51f6ab120a2ce205",
-    "tracked": 103
+    "commit": "49d19f0e7035295777ca1f45c7e35af29b539289",
+    "tracked": 104
   },
   "landings": [
     {
@@ -3971,6 +4026,6 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 35,
+  "testFiles": 36,
   "unassigned": []
 }
